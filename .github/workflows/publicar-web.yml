@@ -1,0 +1,53 @@
+# Cada cambio en "main" se prueba y se publica solo en Firebase Hosting.
+name: Publicar en la web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  probar-y-publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build web --release
+
+      # El ID del proyecto se saca de la llave de Firebase (secreto FIREBASE_SERVICE_ACCOUNT).
+      - name: Leer proyecto de Firebase
+        id: fb
+        env:
+          LLAVE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$LLAVE" ]; then
+            echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT: se prueba pero no se publica."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "proyecto=$(echo "$LLAVE" | jq -r .project_id)" >> "$GITHUB_OUTPUT"
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar (sitio principal)
+        if: steps.fb.outputs.listo == 'si' && github.event_name == 'push'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ steps.fb.outputs.proyecto }}
+          channelId: live
+
+      - name: Vista previa (pull requests)
+        if: steps.fb.outputs.listo == 'si' && github.event_name == 'pull_request'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ steps.fb.outputs.proyecto }}
