@@ -257,3 +257,14 @@ create policy ubic_ver on ubicaciones for select using (
 
 -- Tiempo real para alertas y mapa en vivo
 alter publication supabase_realtime add table pedidos, ubicaciones;
+
+-- ============ Permisos de la API ============
+-- Explícitos para que funcione aunque "Grant API access to new tables automatically" esté desmarcado.
+-- Las políticas RLS de arriba siguen decidiendo qué filas ve cada quien.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on perfiles, negocios, socios, pedidos, ubicaciones to authenticated;
+grant select on pagos, codigos_cierre, liquidacion_diaria to authenticated;
+grant usage on sequence ubicaciones_id_seq to authenticated;
+grant execute on function calcular_tarifa(integer), porcentaje_socio(integer, numeric), es_admin(),
+  aceptar_pedido(uuid), marcar_recogido(uuid), cerrar_pedido(uuid, text) to authenticated;
+grant execute on function seguimiento(text) to anon, authenticated;
