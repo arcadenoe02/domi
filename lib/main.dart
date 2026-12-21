@@ -1,9 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'config.dart';
+import 'datos/repositorio.dart';
 import 'logica/tarifa.dart';
+import 'negocio/acceso.dart';
+import 'negocio/mapa.dart';
+import 'negocio/pedidos.dart';
 
-void main() => runApp(const DomiApp());
-
-const verdeDomi = Color(0xFF1B8A5A);
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (!modoDemo) await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+  runApp(const DomiApp());
+}
 
 class DomiApp extends StatelessWidget {
   const DomiApp({super.key});
@@ -55,6 +63,15 @@ class _InicioPageState extends State<InicioPage> {
               Text(pesos(tarifa), key: const Key('tarifa'), style: t.displaySmall?.copyWith(color: verdeDomi)),
               const SizedBox(height: 8),
               Text('\$3.000 + \$0,80 por metro. Pago en línea, sin efectivo.', style: t.bodySmall),
+              const SizedBox(height: 32),
+              FilledButton.icon(
+                key: const Key('soy_negocio'),
+                icon: const Icon(Icons.storefront),
+                label: Text(modoDemo ? 'Probar la app del negocio (demo)' : 'Soy negocio: pedir domicilio'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => modoDemo ? PedidosNegocioPage(repo: RepositorioDemo()) : const AccesoNegocio(),
+                )),
+              ),
             ],
           ),
         ),
