@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../datos/repositorio.dart';
+import '../comun/ingreso.dart';
 import 'mapa.dart';
 import 'pedidos.dart';
 
@@ -16,7 +17,7 @@ class AccesoNegocio extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: auth.onAuthStateChange,
       builder: (context, _) {
-        if (auth.currentUser == null) return const _IngresoPage();
+        if (auth.currentUser == null) return const IngresoPage(titulo: 'Domi Negocios');
         return FutureBuilder(
           future: Supabase.instance.client.from('negocios').select('id')
               .eq('id', auth.currentUser!.id).maybeSingle(),
@@ -29,55 +30,6 @@ class AccesoNegocio extends StatelessWidget {
           },
         );
       },
-    );
-  }
-}
-
-class _IngresoPage extends StatefulWidget {
-  const _IngresoPage();
-  @override
-  State<_IngresoPage> createState() => _IngresoPageState();
-}
-
-class _IngresoPageState extends State<_IngresoPage> {
-  final _correo = TextEditingController();
-  final _clave = TextEditingController();
-  bool _ocupado = false;
-
-  Future<void> _entrar({required bool crear}) async {
-    setState(() => _ocupado = true);
-    final auth = Supabase.instance.client.auth;
-    try {
-      if (crear) {
-        await auth.signUp(email: _correo.text.trim(), password: _clave.text);
-      } else {
-        await auth.signInWithPassword(email: _correo.text.trim(), password: _clave.text);
-      }
-    } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-    } finally {
-      if (mounted) setState(() => _ocupado = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Domi Negocios')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
-            TextField(controller: _correo, keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Correo')),
-            TextField(controller: _clave, obscureText: true,
-                decoration: const InputDecoration(labelText: 'Contraseña (mínimo 6)')),
-            const SizedBox(height: 20),
-            FilledButton(onPressed: _ocupado ? null : () => _entrar(crear: false), child: const Text('Entrar')),
-            TextButton(onPressed: _ocupado ? null : () => _entrar(crear: true), child: const Text('Crear cuenta')),
-          ]),
-        ),
-      ),
     );
   }
 }

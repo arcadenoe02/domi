@@ -19,7 +19,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final repo = RepositorioDemo();
+    final repo = RepositorioDemo(AlmacenDemo());
     final negocio = await repo.miNegocio();
     await tester.pumpWidget(MaterialApp(home: NuevoPedidoPage(
       repo: repo, negocio: negocio,
@@ -48,7 +48,7 @@ void main() {
   });
 
   testWidgets('lista vacía y luego con pedido', (tester) async {
-    final repo = RepositorioDemo();
+    final repo = RepositorioDemo(AlmacenDemo());
     await tester.pumpWidget(MaterialApp(home: PedidosNegocioPage(repo: repo)));
     await tester.pumpAndSettle();
     expect(find.textContaining('Aún no tienes domicilios'), findsOneWidget);

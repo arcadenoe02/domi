@@ -14,45 +14,124 @@ abstract class RepositorioNegocio {
   Future<String?> codigoCierre(String pedidoId);
 }
 
-/// Datos en memoria para probar sin Supabase.
+/// Lo que la app del socio necesita de la base de datos.
+abstract class RepositorioSocio {
+  /// Pedidos publicados esperando "Yo lo llevo".
+  Stream<List<Pedido>> disponibles();
+  /// El pedido que el socio lleva ahora (o null).
+  Stream<Pedido?> enCurso();
+  Future<void> aceptar(String pedidoId);
+  Future<void> marcarRecogido(String pedidoId);
+  /// Cierra con el código del cliente. Lanza error si el código no es correcto.
+  Future<void> cerrar(String pedidoId, String codigo);
+  Future<void> enviarUbicacion(LatLng punto, {String? pedidoId});
+}
+
+/// Almacén en memoria compartido por negocio y socio en modo demostración,
+/// para probar el ciclo completo en un solo navegador.
+class AlmacenDemo {
+  AlmacenDemo();
+  static final instancia = AlmacenDemo();
+  final pedidos = <Pedido>[];
+  final codigos = <String, String>{};
+  final _cambios = StreamController<void>.broadcast();
+  final azar = Random();
+
+  void avisar() => _cambios.add(null);
+  Stream<T> observar<T>(T Function() leer) async* {
+    yield leer();
+    yield* _cambios.stream.map((_) => leer());
+  }
+
+  void reiniciar() { pedidos.clear(); codigos.clear(); avisar(); }
+}
+
 class RepositorioDemo implements RepositorioNegocio {
-  final _pedidos = <Pedido>[];
-  final _codigos = <String, String>{};
-  final _flujo = StreamController<List<Pedido>>.broadcast();
-  final _azar = Random();
+  final AlmacenDemo _a;
+  RepositorioDemo([AlmacenDemo? almacen]) : _a = almacen ?? AlmacenDemo.instancia;
 
   @override
   Future<Negocio> miNegocio() async =>
       const Negocio('Mi negocio (demo)', Lugar('Parque principal', centroSanJose));
 
   @override
-  Stream<List<Pedido>> misPedidos() async* {
-    yield List.unmodifiable(_pedidos.reversed);
-    yield* _flujo.stream;
-  }
+  Stream<List<Pedido>> misPedidos() => _a.observar(() => List.unmodifiable(_a.pedidos.reversed));
 
   @override
   Future<Pedido> crearPedido(NuevoPedido p) async {
-    final id = 'demo-${_pedidos.length + 1}';
+    final id = 'demo-${_a.pedidos.length + 1}';
     final pedido = Pedido(
       id: id,
       estado: EstadoPedido.buscandoSocio,
       recogidaDireccion: p.recogida.direccion,
+      recogida: p.recogida.punto,
       destinoDireccion: p.destino.direccion,
+      destino: p.destino.punto,
       destinatarioNombre: p.destinatarioNombre,
+      nota: p.nota,
       metrosRuta: p.metrosRuta,
       tarifa: calcularTarifa(p.metrosRuta),
-      tokenSeguimiento: 'demo${_azar.nextInt(1 << 32).toRadixString(16)}',
+      tokenSeguimiento: 'demo${_a.azar.nextInt(1 << 32).toRadixString(16)}',
       creadoEn: DateTime.now(),
     );
-    _pedidos.add(pedido);
-    _codigos[id] = _azar.nextInt(10000).toString().padLeft(4, '0');
-    _flujo.add(List.unmodifiable(_pedidos.reversed));
+    _a.pedidos.add(pedido);
+    _a.codigos[id] = _a.azar.nextInt(10000).toString().padLeft(4, '0');
+    _a.avisar();
     return pedido;
   }
 
   @override
-  Future<String?> codigoCierre(String pedidoId) async => _codigos[pedidoId];
+  Future<String?> codigoCierre(String pedidoId) async => _a.codigos[pedidoId];
+}
+
+class RepositorioSocioDemo implements RepositorioSocio {
+  static const yo = 'socio-demo';
+  final AlmacenDemo _a;
+  RepositorioSocioDemo([AlmacenDemo? almacen]) : _a = almacen ?? AlmacenDemo.instancia;
+
+  int _indice(String id) => _a.pedidos.indexWhere((p) => p.id == id);
+
+  @override
+  Stream<List<Pedido>> disponibles() => _a.observar(() =>
+      _a.pedidos.where((p) => p.estado == EstadoPedido.buscandoSocio).toList());
+
+  @override
+  Stream<Pedido?> enCurso() => _a.observar(() {
+        for (final p in _a.pedidos) {
+          if (p.socioId == yo && (p.estado == EstadoPedido.asignado || p.estado == EstadoPedido.recogido)) {
+            return p;
+          }
+        }
+        return null;
+      });
+
+  @override
+  Future<void> aceptar(String pedidoId) async {
+    final i = _indice(pedidoId);
+    if (i < 0 || _a.pedidos[i].estado != EstadoPedido.buscandoSocio) {
+      throw StateError('Otro socio ya lo tomó');
+    }
+    _a.pedidos[i] = _a.pedidos[i].conEstado(EstadoPedido.asignado, socioId: yo);
+    _a.avisar();
+  }
+
+  @override
+  Future<void> marcarRecogido(String pedidoId) async {
+    final i = _indice(pedidoId);
+    _a.pedidos[i] = _a.pedidos[i].conEstado(EstadoPedido.recogido);
+    _a.avisar();
+  }
+
+  @override
+  Future<void> cerrar(String pedidoId, String codigo) async {
+    if (_a.codigos[pedidoId] != codigo.trim()) throw StateError('Código incorrecto');
+    final i = _indice(pedidoId);
+    _a.pedidos[i] = _a.pedidos[i].conEstado(EstadoPedido.entregado);
+    _a.avisar();
+  }
+
+  @override
+  Future<void> enviarUbicacion(LatLng punto, {String? pedidoId}) async {}
 }
 
 /// Datos reales en Supabase (requiere sesión iniciada de un negocio).
@@ -103,4 +182,43 @@ class RepositorioSupabase implements RepositorioNegocio {
   }
 }
 
-RepositorioNegocio crearRepositorio() => modoDemo ? RepositorioDemo() : RepositorioSupabase();
+/// Datos reales del socio en Supabase. Las acciones usan las funciones seguras de la base.
+class RepositorioSocioSupabase implements RepositorioSocio {
+  SupabaseClient get _db => Supabase.instance.client;
+  String get _uid => _db.auth.currentUser!.id;
+
+  @override
+  Stream<List<Pedido>> disponibles() => _db
+      .from('pedidos')
+      .stream(primaryKey: ['id'])
+      .eq('estado', 'buscando_socio')
+      .order('creado_en')
+      .map((f) => f.map(Pedido.desdeMapa).toList());
+
+  @override
+  Stream<Pedido?> enCurso() => _db
+      .from('pedidos')
+      .stream(primaryKey: ['id'])
+      .eq('socio_id', _uid)
+      .map((f) => f
+          .map(Pedido.desdeMapa)
+          .where((p) => p.estado == EstadoPedido.asignado || p.estado == EstadoPedido.recogido)
+          .firstOrNull);
+
+  @override
+  Future<void> aceptar(String pedidoId) => _db.rpc('aceptar_pedido', params: {'p_pedido': pedidoId});
+
+  @override
+  Future<void> marcarRecogido(String pedidoId) => _db.rpc('marcar_recogido', params: {'p_pedido': pedidoId});
+
+  @override
+  Future<void> cerrar(String pedidoId, String codigo) =>
+      _db.rpc('cerrar_pedido', params: {'p_pedido': pedidoId, 'p_codigo': codigo.trim()});
+
+  @override
+  Future<void> enviarUbicacion(LatLng punto, {String? pedidoId}) async {
+    await _db.from('ubicaciones').insert({
+      'socio_id': _uid, 'pedido_id': pedidoId, 'lat': punto.latitude, 'lng': punto.longitude,
+    });
+  }
+}

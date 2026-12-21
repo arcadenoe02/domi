@@ -6,6 +6,8 @@ import 'logica/tarifa.dart';
 import 'negocio/acceso.dart';
 import 'negocio/mapa.dart';
 import 'negocio/pedidos.dart';
+import 'socio/acceso_socio.dart';
+import 'socio/inicio_socio.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,6 +74,22 @@ class _InicioPageState extends State<InicioPage> {
                   builder: (_) => modoDemo ? PedidosNegocioPage(repo: RepositorioDemo()) : const AccesoNegocio(),
                 )),
               ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('soy_socio'),
+                icon: const Icon(Icons.electric_scooter),
+                label: Text(modoDemo ? 'Probar la app del socio (demo)' : 'Soy socio domiciliario'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => modoDemo
+                      ? InicioSocioPage(repo: RepositorioSocioDemo(), usarGps: false)
+                      : const AccesoSocio(),
+                )),
+              ),
+              if (modoDemo) ...[
+                const SizedBox(height: 16),
+                Text('Modo demostración: publica un domicilio como negocio y llévalo como socio. '
+                    'Los datos se borran al recargar la página.', style: t.bodySmall),
+              ],
             ],
           ),
         ),
