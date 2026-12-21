@@ -19,7 +19,11 @@ jobs:
 
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build web --release
+      # Llaves públicas de Supabase (variables del repo). Si faltan, la web sale en modo demostración.
+      - run: >-
+          flutter build web --release
+          --dart-define=SUPABASE_URL=${{ vars.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ vars.SUPABASE_ANON_KEY }}
 
       # El ID del proyecto se saca de la llave de Firebase (secreto FIREBASE_SERVICE_ACCOUNT).
       - name: Leer proyecto de Firebase
