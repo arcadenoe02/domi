@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../comun/cuenta.dart';
+import 'detalle_socio.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/hora.dart';
@@ -98,11 +99,6 @@ class _Socios extends StatefulWidget {
 class _SociosState extends State<_Socios> {
   late Future<List<SocioAdmin>> _f = widget.repo.socios();
 
-  Future<void> _cambiar(SocioAdmin s, String estado) async {
-    await widget.repo.cambiarEstadoSocio(s.id, estado);
-    setState(() { _f = widget.repo.socios(); });
-  }
-
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<SocioAdmin>>(
@@ -114,16 +110,17 @@ class _SociosState extends State<_Socios> {
         return ListView(padding: const EdgeInsets.all(12), children: [
           for (final s in lista)
             Card(child: ListTile(
+              key: Key('socio_${s.id}'),
               title: Text(s.nombre),
-              subtitle: Text('CC ${s.documento} · ${s.telefono} · Puntaje ${s.puntaje.toStringAsFixed(0)}'),
-              trailing: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Chip(label: Text(s.estado)),
-                if (s.estado != 'aprobado')
-                  FilledButton(key: Key('aprobar_${s.id}'), onPressed: () => _cambiar(s, 'aprobado'),
-                      child: const Text('Aprobar')),
-                if (s.estado == 'aprobado')
-                  OutlinedButton(onPressed: () => _cambiar(s, 'suspendido'), child: const Text('Suspender')),
-              ]),
+              subtitle: Text('CC ${s.documento} · ${s.telefono}'
+                  '${s.whatsappVerificado ? ' · WhatsApp ✓' : ''}'
+                  '${s.documentosEnviados ? ' · Documentos enviados' : ' · Sin documentos'}'),
+              trailing: Chip(label: Text(s.estado)),
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => DetalleSocioPage(repo: widget.repo, socio: s)));
+                setState(() { _f = widget.repo.socios(); });
+              },
             )),
         ]);
       },

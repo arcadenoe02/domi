@@ -92,3 +92,4 @@ void main() {
     expect(() => RepositorioSocioDemo(almacen).aceptar(p.id), throwsStateError);
   });
 }
+

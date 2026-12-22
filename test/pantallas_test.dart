@@ -20,9 +20,22 @@ void main() {
 
     await tester.tap(find.text('Socios'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('aprobar_socio-demo-2')));
+    await tester.tap(find.byKey(const Key('socio_socio-demo-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('María Gómez (exjefe)'), findsOneWidget);
+    // No se puede aprobar sin la lista completa.
+    expect(tester.widget<FilledButton>(find.byKey(const Key('aprobar'))).onPressed, isNull);
+    for (final k in chequeosSocio.keys) {
+      await tester.ensureVisible(find.byKey(Key(k)));
+      await tester.tap(find.byKey(Key(k)));
+      await tester.pumpAndSettle();
+    }
+    await tester.ensureVisible(find.byKey(const Key('aprobar')));
+    await tester.tap(find.byKey(const Key('aprobar')));
     await tester.pumpAndSettle();
     expect((await repo.socios()).every((s) => s.estado == 'aprobado'), isTrue);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Liquidación'));
     await tester.pumpAndSettle();

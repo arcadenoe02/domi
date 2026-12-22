@@ -136,8 +136,11 @@ class SocioAdmin {
   final String documento;
   final String estado; // pendiente, aprobado, suspendido
   final double puntaje;
+  final bool whatsappVerificado;
+  final bool documentosEnviados;
   const SocioAdmin({required this.id, required this.nombre, required this.telefono,
-      required this.documento, required this.estado, required this.puntaje});
+      required this.documento, required this.estado, required this.puntaje,
+      this.whatsappVerificado = false, this.documentosEnviados = false});
   factory SocioAdmin.desdeMapa(Map<String, dynamic> m) => SocioAdmin(
         id: m['id'] as String,
         nombre: m['nombre'] as String,
@@ -145,6 +148,8 @@ class SocioAdmin {
         documento: m['documento'] as String,
         estado: m['estado'] as String,
         puntaje: (m['puntaje'] as num).toDouble(),
+        whatsappVerificado: m['telefono_verificado'] as bool? ?? false,
+        documentosEnviados: m['documentos_enviados'] as bool? ?? false,
       );
 }
 
@@ -172,3 +177,13 @@ class Liquidacion {
         diaCompletado: m['dia_completado'] as bool,
       );
 }
+
+/// Lista de verificación de administración antes de aprobar a un socio.
+const chequeosSocio = {
+  'chk_cedula': 'La cédula es legible y coincide con sus datos',
+  'chk_selfie': 'La persona de la selfie es la misma de la cédula',
+  'chk_referencias': 'Llamé a las referencias y lo recomiendan',
+  'chk_antecedentes': 'Consulté antecedentes (Policía y Procuraduría) sin pendientes',
+  'chk_entrevista': 'Hice entrevista en persona',
+  'chk_contrato': 'Firmó el contrato de comodato de la patineta',
+};

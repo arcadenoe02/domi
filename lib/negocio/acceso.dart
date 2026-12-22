@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../datos/repositorio.dart';
 import '../comun/cuenta.dart';
+import '../comun/datos_personales.dart';
 import 'mapa.dart';
 import 'pedidos.dart';
 
@@ -48,6 +49,8 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
   final _telefono = TextEditingController();
   final _direccion = TextEditingController();
   final _nit = TextEditingController();
+  final _documento = TextEditingController();
+  bool _autorizo = false;
   LatLng _punto = centroSanJose;
   bool _ocupado = false;
 
@@ -55,6 +58,11 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
 
   Future<void> _guardar() async {
     if (!_form.currentState!.validate()) return;
+    if (!_autorizo) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Debes aceptar el tratamiento de datos.')));
+      return;
+    }
     setState(() => _ocupado = true);
     final db = Supabase.instance.client;
     final uid = db.auth.currentUser!.id;
@@ -66,6 +74,8 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
         'id': uid, 'nombre_negocio': _nombre.text.trim(), 'direccion': _direccion.text.trim(),
         'nit': _nit.text.trim().isEmpty ? null : _nit.text.trim(),
         'lat': _punto.latitude, 'lng': _punto.longitude,
+        'documento_representante': _documento.text.trim(),
+        'acepta_datos': true, 'acepta_datos_en': DateTime.now().toUtc().toIso8601String(),
       });
       if (mounted) {
         Navigator.of(context).pushReplacement(
@@ -92,6 +102,8 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
               decoration: const InputDecoration(labelText: 'Tu nombre')),
           TextFormField(controller: _telefono, validator: _req, keyboardType: TextInputType.phone,
               decoration: const InputDecoration(labelText: 'Celular')),
+          TextFormField(controller: _documento, validator: _req, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Tu cédula (representante del negocio)')),
           TextFormField(controller: _nit, decoration: const InputDecoration(labelText: 'NIT (opcional)')),
           TextFormField(controller: _direccion, validator: _req,
               decoration: const InputDecoration(labelText: 'Dirección del negocio')),
@@ -100,6 +112,8 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
           const SizedBox(height: 8),
           SizedBox(height: 260, child: ClipRRect(borderRadius: BorderRadius.circular(12),
               child: MapaPedido(recogida: _punto, alTocar: (p) => setState(() => _punto = p)))),
+          const SizedBox(height: 16),
+          CasillaAutorizacion(valor: _autorizo, alCambiar: (v) => setState(() => _autorizo = v)),
           const SizedBox(height: 16),
           FilledButton(onPressed: _ocupado ? null : _guardar, child: const Text('Guardar')),
         ]),

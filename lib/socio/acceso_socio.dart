@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../comun/cuenta.dart';
+import '../comun/whatsapp.dart';
+import 'documentos_socio.dart';
 import '../datos/repositorio.dart';
 import 'inicio_socio.dart';
 
@@ -34,7 +36,9 @@ class _EstadoSocioState extends State<_EstadoSocio> {
     final db = Supabase.instance.client;
     return FutureBuilder(
       key: ValueKey(_recarga),
-      future: db.from('socios').select('estado').eq('id', db.auth.currentUser!.id).maybeSingle(),
+      future: db.from('socios')
+          .select('estado, verificacion_socio(socio_id), perfiles(telefono_verificado)')
+          .eq('id', db.auth.currentUser!.id).maybeSingle(),
       builder: (context, s) {
         if (s.connectionState != ConnectionState.done) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -44,16 +48,32 @@ class _EstadoSocioState extends State<_EstadoSocio> {
               mensaje: 'No pudimos revisar tu registro.\n(${s.error})',
               alReintentar: () => setState(() => _recarga++));
         }
-        final estado = s.data?['estado'] as String?;
+        final datos = s.data;
+        final estado = datos?['estado'] as String?;
         if (estado == null) return _RegistroSocio(alGuardar: () => setState(() => _recarga++));
+        final v = datos?['verificacion_socio'];
+        final docs = v is Map || (v is List && v.isNotEmpty);
+        final whatsapp = (datos?['perfiles'] as Map?)?['telefono_verificado'] == true;
+        if (estado == 'pendiente' && !docs) {
+          return DocumentosSocioPage(alGuardar: () => setState(() => _recarga++));
+        }
         if (estado == 'suspendido') {
           return const AvisoCuenta(titulo: 'Domi Socios',
               mensaje: 'Tu cuenta de socio está suspendida. Comunícate con Domi.');
         }
         if (estado != 'aprobado') {
           return AvisoCuenta(titulo: 'Domi Socios',
-              mensaje: 'Recibimos tu registro. Te avisamos cuando verifiquemos tus datos '
-                  'y te asignemos patineta.',
+              mensaje: 'Recibimos tus documentos. Vamos a revisarlos, llamar a tus referencias y '
+                  'agendar una cita para entregarte la patineta.'
+                  '${whatsapp ? '\n\nWhatsApp confirmado ✓' : ''}',
+              accion: whatsapp ? null : (
+                'Confirmar mi WhatsApp',
+                () async {
+                  await Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ConfirmarWhatsappPage()));
+                  setState(() => _recarga++);
+                },
+              ),
               alReintentar: () => setState(() => _recarga++));
         }
         return InicioSocioPage(repo: RepositorioSocioSupabase());

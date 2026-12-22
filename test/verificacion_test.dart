@@ -1,0 +1,13 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:domi/datos/modelos.dart';
+import 'package:domi/datos/repositorio.dart';
+
+void main() {
+  test('admin no puede aprobar sin la lista de verificación completa', () async {
+    final repo = RepositorioAdminDemo(AlmacenDemo());
+    expect(() => repo.cambiarEstadoSocio('socio-demo-2', 'aprobado'), throwsStateError);
+    await repo.guardarRevision('socio-demo-2', {for (final k in chequeosSocio.keys) k: true});
+    await repo.cambiarEstadoSocio('socio-demo-2', 'aprobado');
+    expect((await repo.socios()).firstWhere((s) => s.id == 'socio-demo-2').estado, 'aprobado');
+  });
+}

@@ -91,7 +91,8 @@ class AvisoCuenta extends StatelessWidget {
   final String titulo;
   final String mensaje;
   final VoidCallback? alReintentar;
-  const AvisoCuenta({super.key, required this.titulo, required this.mensaje, this.alReintentar});
+  final (String, VoidCallback)? accion;
+  const AvisoCuenta({super.key, required this.titulo, required this.mensaje, this.alReintentar, this.accion});
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +103,10 @@ class AvisoCuenta extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(mensaje, textAlign: TextAlign.center),
           const SizedBox(height: 16),
-          if (alReintentar != null) FilledButton(onPressed: alReintentar, child: const Text('Reintentar')),
+          if (accion != null) FilledButton(onPressed: accion!.$2, child: Text(accion!.$1)),
+          if (alReintentar != null)
+            (accion == null ? FilledButton.new : OutlinedButton.new)(
+                onPressed: alReintentar, child: const Text('Reintentar')),
           TextButton(
             onPressed: () => Supabase.instance.client.auth.signOut(),
             child: const Text('Salir'),

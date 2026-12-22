@@ -30,6 +30,13 @@ abstract class RepositorioAdmin {
   Future<List<Liquidacion>> liquidaciones(DateTime fecha);
   Future<bool> modoPruebas();
   Future<void> cambiarModoPruebas(bool activo);
+  /// Documentos y referencias que envió el socio (null si no ha enviado).
+  Future<Map<String, dynamic>?> verificacion(String socioId);
+  /// Lista de verificación y notas de administración.
+  Future<Map<String, dynamic>> revision(String socioId);
+  Future<void> guardarRevision(String socioId, Map<String, dynamic> datos);
+  /// Enlace temporal para ver una foto privada.
+  Future<String?> urlDocumento(String ruta);
 }
 
 /// Lo que la app del socio necesita de la base de datos.
@@ -57,11 +64,13 @@ class AlmacenDemo {
   bool modoPruebas = true;
   final socios = <SocioAdmin>[
     const SocioAdmin(id: RepositorioSocioDemo.yo, nombre: 'Ana Demo', telefono: '3000000000',
-        documento: '1000000', estado: 'aprobado', puntaje: 92),
+        documento: '1000000', estado: 'aprobado', puntaje: 92,
+        whatsappVerificado: true, documentosEnviados: true),
     const SocioAdmin(id: 'socio-demo-2', nombre: 'Carlos Nuevo', telefono: '3110000000',
-        documento: '2000000', estado: 'pendiente', puntaje: 100),
+        documento: '2000000', estado: 'pendiente', puntaje: 100, documentosEnviados: true),
   ];
   final entregadoEn = <String, DateTime>{};
+  final revisiones = <String, Map<String, dynamic>>{};
 
   void avisar() => _cambios.add(null);
   Stream<T> observar<T>(T Function() leer) async* {
@@ -155,10 +164,16 @@ class RepositorioAdminDemo implements RepositorioAdmin {
 
   @override
   Future<void> cambiarEstadoSocio(String socioId, String estado) async {
+    final rev = _a.revisiones[socioId] ?? {};
+    if (estado == 'aprobado' && socioId != RepositorioSocioDemo.yo &&
+        !chequeosSocio.keys.every((k) => rev[k] == true)) {
+      throw StateError('Completa toda la lista de verificación antes de aprobar');
+    }
     final i = _a.socios.indexWhere((s) => s.id == socioId);
     final s = _a.socios[i];
     _a.socios[i] = SocioAdmin(id: s.id, nombre: s.nombre, telefono: s.telefono,
-        documento: s.documento, estado: estado, puntaje: s.puntaje);
+        documento: s.documento, estado: estado, puntaje: s.puntaje,
+        whatsappVerificado: s.whatsappVerificado, documentosEnviados: s.documentosEnviados);
   }
 
   @override
@@ -186,6 +201,29 @@ class RepositorioAdminDemo implements RepositorioAdmin {
 
   @override
   Future<void> cambiarModoPruebas(bool activo) async => _a.modoPruebas = activo;
+
+  @override
+  Future<Map<String, dynamic>?> verificacion(String socioId) async => socioId == 'socio-demo-2'
+      ? {
+          'fecha_nacimiento': '1998-05-10', 'direccion': 'Calle 10 # 5-20', 'barrio': 'El Centro',
+          'cedula_frente': null, 'cedula_reverso': null, 'selfie': null,
+          'referencias': [
+            {'nombre': 'María Gómez', 'telefono': '3101112233', 'relacion': 'exjefe'},
+            {'nombre': 'Luis Pérez', 'telefono': '3204445566', 'relacion': 'vecino'},
+          ],
+          'acepta_datos_en': DateTime.now().toIso8601String(),
+        }
+      : null;
+
+  @override
+  Future<Map<String, dynamic>> revision(String socioId) async => _a.revisiones[socioId] ?? {};
+
+  @override
+  Future<void> guardarRevision(String socioId, Map<String, dynamic> datos) async =>
+      _a.revisiones[socioId] = {...?_a.revisiones[socioId], ...datos};
+
+  @override
+  Future<String?> urlDocumento(String ruta) async => null;
 }
 
 class RepositorioSocioDemo implements RepositorioSocio {
@@ -384,4 +422,24 @@ class RepositorioAdminSupabase implements RepositorioAdmin {
   @override
   Future<void> cambiarModoPruebas(bool activo) =>
       _db.from('configuracion').update({'modo_pruebas': activo}).eq('id', true);
+
+  @override
+  Future<Map<String, dynamic>?> verificacion(String socioId) =>
+      _db.from('verificacion_socio').select().eq('socio_id', socioId).maybeSingle();
+
+  @override
+  Future<Map<String, dynamic>> revision(String socioId) async =>
+      await _db.from('revision_socio').select().eq('socio_id', socioId).maybeSingle() ?? {};
+
+  @override
+  Future<void> guardarRevision(String socioId, Map<String, dynamic> datos) =>
+      _db.from('revision_socio').upsert({
+        'socio_id': socioId, ...datos,
+        'revisado_por': _db.auth.currentUser!.id,
+        'actualizado_en': DateTime.now().toUtc().toIso8601String(),
+      });
+
+  @override
+  Future<String?> urlDocumento(String ruta) =>
+      _db.storage.from('documentos').createSignedUrl(ruta, 600);
 }
