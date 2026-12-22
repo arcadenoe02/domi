@@ -39,7 +39,7 @@ class _DemoPageState extends State<DemoPage> {
           () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.admin))),
       (Icons.calculate, 'Contador', 'Ventas, liquidación diaria y pagos a socios. Solo lectura.',
           () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.contador))),
-      (Icons.electric_scooter, 'Socio domiciliario', 'Ana: ve los domicilios, toca "Yo lo llevo" y entrega con código.',
+      (Icons.electric_scooter, 'Socio domiciliario', 'Ana: toca "Yo lo llevo", entrega con código y muestra su carné.',
           () => _abrir(InicioSocioPage(repo: RepositorioSocioDemo(_almacen), usarGps: false))),
       (Icons.storefront, 'Socio negocio', 'Asadero El Llanero: publica y paga domicilios.',
           () => _abrir(PedidosNegocioPage(repo: RepositorioDemo(_almacen)))),

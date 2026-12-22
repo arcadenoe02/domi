@@ -6,6 +6,7 @@ import 'datos/repositorio.dart';
 import 'demo/demo_page.dart';
 import 'logica/tarifa.dart';
 import 'admin/acceso_admin.dart';
+import 'carne/carne.dart';
 import 'admin/panel.dart';
 import 'cliente/seguimiento.dart';
 import 'negocio/acceso.dart';
@@ -40,6 +41,12 @@ Widget _paginaInicial() {
   if (partes.isNotEmpty && partes[0] == 'demo') {
     demoForzado = true; // nunca usa la base real
     return const DemoPage();
+  }
+  if (partes.length == 2 && partes[0] == 'carne') {
+    final demo = partes[1] == RepositorioCarneDemo.tokenDemo;
+    if (demo) demoForzado = true;
+    return VerificarCarnePage(token: partes[1],
+        repo: modoDemo ? RepositorioCarneDemo() : RepositorioCarneSupabase());
   }
   if (partes.length == 2 && partes[0] == 'seguir') {
     return SeguimientoPage(

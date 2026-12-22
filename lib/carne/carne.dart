@@ -1,0 +1,276 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config.dart';
+import '../negocio/mapa.dart';
+
+/// Datos que muestra el carné (y la página pública de verificación).
+class Carne {
+  final String nombre;     // "Ana R." en la verificación pública; completo en el carné propio
+  final int numero;
+  final bool activo;
+  final String estado;
+  final String? fotoUrl;
+  final String token;
+  final DateTime? desde;
+  const Carne({required this.nombre, required this.numero, required this.activo,
+      required this.estado, required this.token, this.fotoUrl, this.desde});
+
+  String get numeroTexto => 'DOMI-${numero.toString().padLeft(4, '0')}';
+  String get enlace => '${origenWeb()}/carne/$token';
+}
+
+abstract class RepositorioCarne {
+  Future<Carne?> miCarne();
+  Future<Carne?> verificar(String token);
+  Future<void> subirFoto(XFile foto);
+}
+
+class RepositorioCarneDemo implements RepositorioCarne {
+  static const tokenDemo = 'demo0000000000000000000000000ana';
+  static const _ana = Carne(nombre: 'Ana Rodríguez', numero: 7, activo: true, estado: 'aprobado',
+      token: tokenDemo);
+  @override
+  Future<Carne?> miCarne() async => _ana;
+  @override
+  Future<Carne?> verificar(String token) async => token == tokenDemo
+      ? Carne(nombre: 'Ana R.', numero: 7, activo: true, estado: 'aprobado', token: token,
+          desde: DateTime(2026, 12, 1))
+      : null;
+  @override
+  Future<void> subirFoto(XFile foto) async {}
+}
+
+class RepositorioCarneSupabase implements RepositorioCarne {
+  SupabaseClient get _db => Supabase.instance.client;
+
+  String? _foto(String token, bool tiene) => tiene
+      ? '${_db.storage.from('carnes').getPublicUrl('$token.jpg')}?v=${DateTime.now().millisecondsSinceEpoch ~/ 60000}'
+      : null;
+
+  @override
+  Future<Carne?> miCarne() async {
+    final f = await _db.from('socios')
+        .select('numero, token_carne, estado, foto_carne, aprobado_en, perfiles(nombre)')
+        .eq('id', _db.auth.currentUser!.id).maybeSingle();
+    if (f == null) return null;
+    final token = f['token_carne'] as String;
+    return Carne(
+      nombre: (f['perfiles'] as Map)['nombre'] as String,
+      numero: f['numero'] as int,
+      estado: f['estado'] as String,
+      activo: f['estado'] == 'aprobado',
+      token: token,
+      fotoUrl: _foto(token, f['foto_carne'] == true),
+      desde: f['aprobado_en'] == null ? null : DateTime.parse(f['aprobado_en'] as String),
+    );
+  }
+
+  @override
+  Future<Carne?> verificar(String token) async {
+    final filas = await _db.rpc('verificar_carne', params: {'p_token': token}) as List;
+    if (filas.isEmpty) return null;
+    final m = filas.first as Map<String, dynamic>;
+    return Carne(
+      nombre: m['nombre'] as String,
+      numero: m['numero'] as int,
+      estado: m['estado'] as String,
+      activo: m['activo'] as bool,
+      token: token,
+      fotoUrl: _foto(token, m['foto'] == true),
+      desde: m['desde'] == null ? null : DateTime.parse(m['desde'] as String),
+    );
+  }
+
+  @override
+  Future<void> subirFoto(XFile foto) async {
+    final c = await miCarne();
+    if (c == null) return;
+    await _db.storage.from('carnes').uploadBinary('${c.token}.jpg', await foto.readAsBytes(),
+        fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+    await _db.rpc('marcar_foto_carne');
+  }
+}
+
+RepositorioCarne repositorioCarne() => modoDemo ? RepositorioCarneDemo() : RepositorioCarneSupabase();
+
+String _iniciales(String nombre) =>
+    nombre.split(' ').where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join();
+
+Widget _foto(Carne c, double tam) => CircleAvatar(
+      radius: tam / 2,
+      backgroundColor: Colors.white,
+      foregroundImage: c.fotoUrl == null ? null : NetworkImage(c.fotoUrl!),
+      child: Text(_iniciales(c.nombre), style: TextStyle(fontSize: tam / 3, color: verdeDomi,
+          fontWeight: FontWeight.bold)),
+    );
+
+/// Carné digital del socio domiciliario.
+class CarnePage extends StatefulWidget {
+  final RepositorioCarne repo;
+  const CarnePage({super.key, required this.repo});
+  @override
+  State<CarnePage> createState() => _CarnePageState();
+}
+
+class _CarnePageState extends State<CarnePage> {
+  late Future<Carne?> _f = widget.repo.miCarne();
+
+  Future<void> _cambiarFoto() async {
+    final f = await ImagePicker().pickImage(source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.front, maxWidth: 800, imageQuality: 80);
+    if (f == null) return;
+    await widget.repo.subirFoto(f);
+    setState(() => _f = widget.repo.miCarne());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF2F5F3),
+      appBar: AppBar(title: const Text('Mi carné')),
+      body: FutureBuilder<Carne?>(
+        future: _f,
+        builder: (context, s) {
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          final c = s.data;
+          if (c == null) return const Center(child: Text('Aún no tienes carné.'));
+          return Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(children: [
+                TarjetaCarne(carne: c),
+                const SizedBox(height: 16),
+                if (c.fotoUrl == null && !modoDemo)
+                  FilledButton.icon(onPressed: _cambiarFoto, icon: const Icon(Icons.photo_camera),
+                      label: const Text('Tomarme la foto del carné')),
+                if (c.fotoUrl != null)
+                  TextButton.icon(onPressed: _cambiarFoto, icon: const Icon(Icons.photo_camera),
+                      label: const Text('Cambiar foto')),
+                const SizedBox(height: 8),
+                const SizedBox(width: 340, child: Text(
+                    'Muéstralo al cliente o al negocio si te lo piden. Al escanear el código verán si '
+                    'estás activo en Domi. Si tu cuenta se suspende, el carné deja de ser válido.',
+                    textAlign: TextAlign.center)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// El carné en sí (también se usa en la demo).
+class TarjetaCarne extends StatelessWidget {
+  final Carne carne;
+  const TarjetaCarne({super.key, required this.carne});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = carne;
+    return Container(
+      width: 340,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: Colors.white,
+        boxShadow: const [BoxShadow(blurRadius: 18, color: Color(0x22000000), offset: Offset(0, 6))],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+          decoration: const BoxDecoration(gradient: LinearGradient(
+              colors: [verdeDomi, Color(0xFF0F5E3C)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+          child: Column(children: [
+            const Row(children: [
+              Icon(Icons.electric_scooter, color: Colors.white),
+              SizedBox(width: 8),
+              Text('Domi', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+              SizedBox(width: 12),
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
+                  child: Text('SOCIO DOMICILIARIO',
+                      style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2)))),
+            ]),
+            const SizedBox(height: 18),
+            _foto(c, 104),
+            const SizedBox(height: 12),
+            Text(c.nombre, textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(c.numeroTexto, style: const TextStyle(color: Colors.white70, letterSpacing: 1.5)),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: c.activo ? const Color(0xFFE3F4EA) : const Color(0xFFFDE7E7),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Text(c.activo ? '● ACTIVO' : '● NO ACTIVO',
+                  style: TextStyle(color: c.activo ? verdeDomi : Colors.red.shade700, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 14),
+            QrImageView(data: c.enlace, size: 170, eyeStyle: const QrEyeStyle(color: verdeDomi,
+                eyeShape: QrEyeShape.square), dataModuleStyle: const QrDataModuleStyle(color: Color(0xFF113322),
+                dataModuleShape: QrDataModuleShape.square)),
+            const SizedBox(height: 6),
+            const Text('Escanea para verificar', style: TextStyle(fontSize: 12, color: Colors.black54)),
+            const Text('San José del Guaviare', style: TextStyle(fontSize: 12, color: Colors.black45)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Página pública que abre el QR: confirma si el socio está activo.
+class VerificarCarnePage extends StatelessWidget {
+  final String token;
+  final RepositorioCarne repo;
+  const VerificarCarnePage({super.key, required this.token, required this.repo});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Verificación Domi'), backgroundColor: verdeDomi, foregroundColor: Colors.white),
+      body: FutureBuilder<Carne?>(
+        future: repo.verificar(token),
+        builder: (context, s) {
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          final c = s.data;
+          final ok = c?.activo == true;
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(ok ? Icons.verified : Icons.gpp_bad, size: 72, color: ok ? verdeDomi : Colors.red.shade700),
+              const SizedBox(height: 12),
+              Text(c == null ? 'Carné no válido' : ok ? 'Socio activo de Domi' : 'Este socio NO está activo',
+                  key: const Key('resultado_carne'),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: ok ? verdeDomi : Colors.red.shade700, fontWeight: FontWeight.bold)),
+              if (c != null) ...[
+                const SizedBox(height: 16),
+                _foto(c, 110),
+                const SizedBox(height: 8),
+                Text(c.nombre, style: Theme.of(context).textTheme.titleLarge),
+                Text(c.numeroTexto),
+                const SizedBox(height: 12),
+                const Text('Compara la foto con la persona que tienes enfrente.', textAlign: TextAlign.center),
+              ],
+              if (!ok) ...[
+                const SizedBox(height: 12),
+                const Text('No le entregues pedidos ni dinero. Si tienes dudas, comunícate con Domi.',
+                    textAlign: TextAlign.center),
+              ],
+            ]),
+          ));
+        },
+      ),
+    );
+  }
+}
