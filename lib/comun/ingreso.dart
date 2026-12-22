@@ -1,6 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Traduce los errores más comunes de Supabase Auth.
+String errorEnEspanol(AuthException e) {
+  final m = e.message.toLowerCase();
+  final codigo = e.code ?? '';
+  if (m.contains('for security purposes') || codigo == 'over_request_rate_limit') {
+    final seg = RegExp(r'(\d+) seconds').firstMatch(e.message)?.group(1);
+    return 'Espera ${seg ?? 'unos'} segundos antes de intentar otra vez. '
+        'Si ya creaste la cuenta, revisa tu correo.';
+  }
+  if (codigo == 'over_email_send_rate_limit' || m.contains('email rate limit')) {
+    return 'Se alcanzó el límite de correos por hora. Intenta más tarde.';
+  }
+  if (codigo == 'user_already_exists' || m.contains('already registered')) {
+    return 'Ese correo ya tiene cuenta. Toca "Entrar".';
+  }
+  if (codigo == 'invalid_credentials' || m.contains('invalid login')) {
+    return 'Correo o contraseña incorrectos.';
+  }
+  if (codigo == 'email_not_confirmed' || m.contains('not confirmed')) {
+    return 'Falta confirmar el correo. Abre el enlace que te enviamos.';
+  }
+  if (codigo == 'weak_password' || m.contains('password should be')) {
+    return 'La contraseña debe tener al menos 6 caracteres.';
+  }
+  if (codigo == 'validation_failed' || m.contains('invalid format') || m.contains('is invalid')) {
+    return 'Revisa que el correo esté bien escrito.';
+  }
+  return 'No se pudo: ${e.message}';
+}
+
 /// Ingreso o creación de cuenta con correo y contraseña (negocios y socios).
 class IngresoPage extends StatefulWidget {
   final String titulo;
@@ -19,12 +49,20 @@ class IngresoPageState extends State<IngresoPage> {
     final auth = Supabase.instance.client.auth;
     try {
       if (crear) {
-        await auth.signUp(email: _correo.text.trim(), password: _clave.text);
+        final r = await auth.signUp(email: _correo.text.trim(), password: _clave.text);
+        if (r.session == null && mounted) {
+          await showDialog<void>(context: context, builder: (c) => AlertDialog(
+            title: const Text('Revisa tu correo'),
+            content: Text('Te enviamos un enlace a ${_correo.text.trim()}. Ábrelo para confirmar la '
+                'cuenta y luego vuelve aquí y toca "Entrar". Si no llega, mira en spam.'),
+            actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Entendido'))],
+          ));
+        }
       } else {
         await auth.signInWithPassword(email: _correo.text.trim(), password: _clave.text);
       }
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorEnEspanol(e))));
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
