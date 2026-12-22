@@ -187,7 +187,7 @@ const chequeosSocio = {
   'chk_referencias': 'Llamé a las referencias y lo recomiendan',
   'chk_antecedentes': 'Consulté antecedentes (Policía y Procuraduría) sin pendientes',
   'chk_entrevista': 'Hice entrevista en persona',
-  'chk_contrato': 'Firmó el contrato de comodato de la patineta',
+  'chk_contrato': 'Firmó el acta de entrega de la patineta (marca, serial y estado)',
 };
 
 /// Cuenta con WhatsApp por confirmar (vista de administración).

@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import '../carne/carne.dart';
 import '../comun/cuenta.dart';
+import '../contrato/contrato.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/tarifa.dart';
@@ -13,7 +14,9 @@ import '../negocio/mapa.dart';
 class InicioSocioPage extends StatelessWidget {
   final RepositorioSocio repo;
   final bool usarGps;
-  const InicioSocioPage({super.key, required this.repo, this.usarGps = true});
+  /// Nombre que aparece en la copia del contrato.
+  final String nombreSocio;
+  const InicioSocioPage({super.key, required this.repo, this.usarGps = true, this.nombreSocio = 'Titular de la cuenta'});
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +33,13 @@ class InicioSocioPage extends StatelessWidget {
                   icon: const Icon(Icons.badge),
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => CarnePage(repo: repositorioCarne()))),
+                ),
+                IconButton(
+                  key: const Key('mi_contrato'),
+                  tooltip: 'Mi contrato',
+                  icon: const Icon(Icons.description),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => MiContratoPage(repo: repositorioContrato(), nombre: nombreSocio))),
                 ),
                 const AccionesCuenta(),
               ]),

@@ -8,6 +8,11 @@ import '../logica/tarifa.dart';
 /// Solo viven en el navegador: no tocan la base de datos real.
 void sembrarDemo(AlmacenDemo a) {
   a.reiniciar();
+  // Luisa ya firmó el contrato; Ana lo firma al entrar a la demo.
+  a.aceptacionesContrato['socio-demo-3'] = {
+    'version': 1, 'huella': 'demo', 'aceptado_en': DateTime.now().toUtc().subtract(const Duration(days: 20)),
+    'ip': '181.0.0.2 (demo)', 'dispositivo': 'App · android',
+  };
   a.whatsappDomi = '3001234567';
   final ahora = DateTime.now();
   const destinos = [

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../logica/hora.dart';
+import '../contrato/contrato.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../comun/cuenta.dart';
 import '../comun/whatsapp.dart';
@@ -124,6 +126,28 @@ class _DetalleSocioPageState extends State<DetalleSocioPage> {
                     onPressed: () => launchUrl(Uri.parse('tel:${r['telefono']}'))),
               ),
           ],
+          const Divider(),
+          Text('Contrato', style: t.titleMedium),
+          FutureBuilder<List<Aceptacion>>(
+            future: repositorioContrato().aceptaciones(widget.socio.id),
+            builder: (context, s) {
+              final a = (s.data?.isNotEmpty ?? false) ? s.data!.first : null;
+              return ListTile(
+                key: const Key('estado_contrato'),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(a == null ? Icons.pending_actions : Icons.verified,
+                    color: a == null ? Colors.orange : Colors.green),
+                title: Text(a == null ? 'Aún no ha firmado el contrato'
+                    : 'Firmó la versión ${a.version} el ${fechaCorta(enColombia(a.aceptadoEn))} a las ${horaColombia(a.aceptadoEn)}'),
+                subtitle: const Text('Para aprobarlo debe haber firmado la versión vigente.'),
+                trailing: TextButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MiContratoPage(
+                      repo: repositorioContrato(), nombre: widget.socio.nombre, socioId: widget.socio.id))),
+                  child: const Text('Ver'),
+                ),
+              );
+            },
+          ),
           const Divider(),
           Text('Lista de verificación', style: t.titleMedium),
           for (final e in chequeosSocio.entries)

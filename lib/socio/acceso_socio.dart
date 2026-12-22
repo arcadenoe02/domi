@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../comun/cuenta.dart';
+import '../contrato/contrato.dart';
 import '../comun/whatsapp.dart';
 import 'documentos_socio.dart';
 import '../datos/repositorio.dart';
@@ -37,7 +38,7 @@ class _EstadoSocioState extends State<_EstadoSocio> {
     return FutureBuilder(
       key: ValueKey(_recarga),
       future: db.from('socios')
-          .select('estado, verificacion_socio(socio_id), perfiles(telefono_verificado)')
+          .select('estado, verificacion_socio(socio_id), perfiles(nombre, telefono_verificado)')
           .eq('id', db.auth.currentUser!.id).maybeSingle(),
       builder: (context, s) {
         if (s.connectionState != ConnectionState.done) {
@@ -54,6 +55,7 @@ class _EstadoSocioState extends State<_EstadoSocio> {
         final v = datos?['verificacion_socio'];
         final docs = v is Map || (v is List && v.isNotEmpty);
         final whatsapp = (datos?['perfiles'] as Map?)?['telefono_verificado'] == true;
+        final nombre = (datos?['perfiles'] as Map?)?['nombre'] as String?;
         if (estado == 'pendiente' && !docs) {
           return DocumentosSocioPage(alGuardar: () => setState(() => _recarga++));
         }
@@ -62,7 +64,7 @@ class _EstadoSocioState extends State<_EstadoSocio> {
               mensaje: 'Tu cuenta de socio está suspendida. Comunícate con Domi.');
         }
         if (estado != 'aprobado') {
-          return AvisoCuenta(titulo: 'Domi Socios',
+          return PuertaContrato(repo: RepositorioContratoSupabase(), hijo: AvisoCuenta(titulo: 'Domi Socios',
               mensaje: 'Recibimos tus documentos. Vamos a revisarlos, llamar a tus referencias y '
                   'agendar una cita para entregarte la patineta.'
                   '${whatsapp ? '\n\nWhatsApp confirmado ✓' : ''}',
@@ -74,9 +76,10 @@ class _EstadoSocioState extends State<_EstadoSocio> {
                   setState(() => _recarga++);
                 },
               ),
-              alReintentar: () => setState(() => _recarga++));
+              alReintentar: () => setState(() => _recarga++)));
         }
-        return InicioSocioPage(repo: RepositorioSocioSupabase());
+        return PuertaContrato(repo: RepositorioContratoSupabase(),
+            hijo: InicioSocioPage(repo: RepositorioSocioSupabase(), nombreSocio: nombre ?? 'Titular de la cuenta'));
       },
     );
   }

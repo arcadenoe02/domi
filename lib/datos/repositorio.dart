@@ -80,6 +80,8 @@ class AlmacenDemo {
   ];
   final entregadoEn = <String, DateTime>{};
   final revisiones = <String, Map<String, dynamic>>{};
+  /// Aceptaciones del contrato en la demo: socioId → datos de la aceptación.
+  final aceptacionesContrato = <String, Map<String, dynamic>>{};
   String whatsappDomi = '';
 
   void avisar() => _cambios.add(null);
@@ -88,7 +90,7 @@ class AlmacenDemo {
     yield* _cambios.stream.map((_) => leer());
   }
 
-  void reiniciar() { pedidos.clear(); codigos.clear(); entregadoEn.clear(); avisar(); }
+  void reiniciar() { pedidos.clear(); codigos.clear(); entregadoEn.clear(); aceptacionesContrato.clear(); avisar(); }
 }
 
 class RepositorioDemo implements RepositorioNegocio {

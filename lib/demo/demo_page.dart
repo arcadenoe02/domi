@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../admin/panel.dart';
+import '../contrato/contrato.dart';
 import '../cliente/seguimiento.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
@@ -39,8 +40,9 @@ class _DemoPageState extends State<DemoPage> {
           () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.admin))),
       (Icons.calculate, 'Contador', 'Ventas, liquidación diaria y pagos a socios. Solo lectura.',
           () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.contador))),
-      (Icons.electric_scooter, 'Socio domiciliario', 'Ana: toca "Yo lo llevo", entrega con código y muestra su carné.',
-          () => _abrir(InicioSocioPage(repo: RepositorioSocioDemo(_almacen), usarGps: false))),
+      (Icons.electric_scooter, 'Socio domiciliario', 'Ana: firma su contrato, toca "Yo lo llevo", entrega con código y muestra su carné.',
+          () => _abrir(PuertaContrato(repo: RepositorioContratoDemo(_almacen),
+              hijo: InicioSocioPage(repo: RepositorioSocioDemo(_almacen), usarGps: false, nombreSocio: 'Ana Rodríguez')))),
       (Icons.storefront, 'Socio negocio', 'Asadero El Llanero: publica y paga domicilios.',
           () => _abrir(PedidosNegocioPage(repo: RepositorioDemo(_almacen)))),
       (Icons.person_pin_circle, 'Cliente', 'Sigue su domicilio en el mapa con el reloj de llegada.',
