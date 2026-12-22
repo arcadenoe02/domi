@@ -22,6 +22,9 @@ String errorEnEspanol(AuthException e) {
   if (codigo == 'email_not_confirmed' || m.contains('not confirmed')) {
     return 'Falta confirmar el correo. Abre el enlace que te enviamos.';
   }
+  if (codigo == 'otp_expired' || m.contains('token has expired') || m.contains('invalid')) {
+    if (m.contains('token') || codigo == 'otp_expired') return 'Código incorrecto o vencido. Pide uno nuevo.';
+  }
   if (codigo == 'weak_password' || m.contains('password should be')) {
     return 'La contraseña debe tener al menos 6 caracteres.';
   }
@@ -50,22 +53,70 @@ class IngresoPageState extends State<IngresoPage> {
     try {
       if (crear) {
         final r = await auth.signUp(email: _correo.text.trim(), password: _clave.text);
-        if (r.session == null && mounted) {
-          await showDialog<void>(context: context, builder: (c) => AlertDialog(
-            title: const Text('Revisa tu correo'),
-            content: Text('Te enviamos un enlace a ${_correo.text.trim()}. Ábrelo para confirmar la '
-                'cuenta y luego vuelve aquí y toca "Entrar". Si no llega, mira en spam.'),
-            actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Entendido'))],
-          ));
-        }
+        if (r.session == null && mounted) await _pedirCodigoCorreo();
       } else {
         await auth.signInWithPassword(email: _correo.text.trim(), password: _clave.text);
       }
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorEnEspanol(e))));
+      final sinConfirmar = e.code == 'email_not_confirmed' || e.message.toLowerCase().contains('not confirmed');
+      if (sinConfirmar && mounted) {
+        try {
+          await auth.resend(type: OtpType.signup, email: _correo.text.trim());
+        } on AuthException catch (_) {/* puede que ya se haya enviado uno hace poco */}
+        if (mounted) await _pedirCodigoCorreo();
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorEnEspanol(e))));
+      }
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
+  }
+
+  /// Confirmar el correo con el código de 6 dígitos que llega por correo (como en habita).
+  Future<void> _pedirCodigoCorreo() async {
+    final correo = _correo.text.trim();
+    final codigo = TextEditingController();
+    final auth = Supabase.instance.client.auth;
+    await showDialog<void>(context: context, barrierDismissible: false, builder: (c) {
+      String? error;
+      var ocupado = false;
+      return StatefulBuilder(builder: (c, set) => AlertDialog(
+        title: const Text('Confirma tu correo'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Te enviamos un código de 6 dígitos a $correo. Escríbelo aquí. '
+              'Si no llega, revisa la carpeta de spam.'),
+          TextField(key: const Key('codigo_correo'), controller: codigo, keyboardType: TextInputType.number,
+              maxLength: 6, autofocus: true,
+              decoration: InputDecoration(labelText: 'Código', errorText: error)),
+        ]),
+        actions: [
+          TextButton(
+            onPressed: ocupado ? null : () async {
+              try {
+                await auth.resend(type: OtpType.signup, email: correo);
+                set(() => error = 'Te enviamos un código nuevo.');
+              } on AuthException catch (e) {
+                set(() => error = errorEnEspanol(e));
+              }
+            },
+            child: const Text('Reenviar código'),
+          ),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Después')),
+          FilledButton(
+            onPressed: ocupado ? null : () async {
+              set(() => ocupado = true);
+              try {
+                await auth.verifyOTP(type: OtpType.signup, email: correo, token: codigo.text.trim());
+                if (c.mounted) Navigator.pop(c);
+              } on AuthException catch (e) {
+                set(() { ocupado = false; error = errorEnEspanol(e); });
+              }
+            },
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ));
+    });
   }
 
   @override
