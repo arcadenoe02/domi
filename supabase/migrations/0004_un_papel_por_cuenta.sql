@@ -1,4 +1,4 @@
--- Domi · 0004: cada cuenta tiene un solo papel.
+-- Domi · 0004 (se puede ejecutar más de una vez): cada cuenta tiene un solo papel.
 -- Solo una cuenta con perfil 'socio' puede registrarse como socio, y solo una 'negocio' como negocio.
 -- También borra registros de socio/negocio que quedaron creados con una cuenta de otro papel
 -- (pasó en las pruebas al registrarse como socio con la sesión del negocio o del admin abierta).
@@ -10,10 +10,13 @@ create policy socio_registro on socios for insert with check (
 );
 
 drop policy if exists negocio_propio on negocios;
+drop policy if exists negocio_ver_editar on negocios;
 create policy negocio_ver_editar on negocios for select using (id = auth.uid() or es_admin());
+drop policy if exists negocio_crear on negocios;
 create policy negocio_crear on negocios for insert with check (
   id = auth.uid() and exists (select 1 from perfiles where id = auth.uid() and rol = 'negocio')
 );
+drop policy if exists negocio_actualizar on negocios;
 create policy negocio_actualizar on negocios for update
   using (id = auth.uid() or es_admin()) with check (id = auth.uid() or es_admin());
 

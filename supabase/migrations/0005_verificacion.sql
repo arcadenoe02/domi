@@ -1,17 +1,17 @@
--- Domi · 0005: verificación de socios y negocios.
+-- Domi · 0005: verificación de socios y negocios (se puede ejecutar más de una vez).
 -- Datos personales (cédula, fotos, referencias) privados: solo los ve su dueño y administración.
 -- Tratamiento de datos según Ley 1581 de 2012: se guarda la autorización con fecha.
 
 -- ===== Ajustes =====
-alter table configuracion add column exigir_whatsapp boolean not null default false;
+alter table configuracion add column if not exists exigir_whatsapp boolean not null default false;
   -- encender cuando la verificación por WhatsApp esté conectada
 
 -- ===== WhatsApp verificado (solo lo marca el servidor) =====
-alter table perfiles add column telefono_verificado boolean not null default false;
-alter table perfiles add column telefono_verificado_en timestamptz;
+alter table perfiles add column if not exists telefono_verificado boolean not null default false;
+alter table perfiles add column if not exists telefono_verificado_en timestamptz;
 -- (sin GRANT de update: el usuario no puede marcarse verificado)
 
-create table codigos_whatsapp (
+create table if not exists codigos_whatsapp (
   perfil_id uuid primary key references perfiles(id) on delete cascade,
   codigo    text not null,
   expira    timestamptz not null,
@@ -62,11 +62,12 @@ begin
   if new.telefono is distinct from old.telefono then new.telefono_verificado := false; end if;
   return new;
 end $$;
+drop trigger if exists perfiles_telefono_cambiado on perfiles;
 create trigger perfiles_telefono_cambiado before update of telefono on perfiles
   for each row execute function telefono_cambiado();
 
 -- ===== Datos de verificación del socio (los llena el socio) =====
-create table verificacion_socio (
+create table if not exists verificacion_socio (
   socio_id        uuid primary key references socios(id) on delete cascade,
   fecha_nacimiento date not null,
   direccion       text not null,
@@ -81,9 +82,12 @@ create table verificacion_socio (
   check (jsonb_typeof(referencias) = 'array' and jsonb_array_length(referencias) >= 2)
 );
 alter table verificacion_socio enable row level security;
+drop policy if exists verif_ver on verificacion_socio;
 create policy verif_ver on verificacion_socio for select using (socio_id = auth.uid() or es_admin());
+drop policy if exists verif_crear on verificacion_socio;
 create policy verif_crear on verificacion_socio for insert with check (
   socio_id = auth.uid() and exists (select 1 from socios where id = auth.uid() and estado = 'pendiente'));
+drop policy if exists verif_corregir on verificacion_socio;
 create policy verif_corregir on verificacion_socio for update
   using (socio_id = auth.uid() and exists (select 1 from socios where id = auth.uid() and estado = 'pendiente'))
   with check (socio_id = auth.uid());
@@ -94,7 +98,7 @@ grant update (fecha_nacimiento, direccion, barrio, cedula_frente, cedula_reverso
   on verificacion_socio to authenticated;
 
 -- ===== Revisión de administración (el socio no la ve) =====
-create table revision_socio (
+create table if not exists revision_socio (
   socio_id         uuid primary key references socios(id) on delete cascade,
   chk_cedula       boolean not null default false,  -- foto de cédula legible y coincide con los datos
   chk_selfie       boolean not null default false,  -- la persona de la selfie es la de la cédula
@@ -107,6 +111,7 @@ create table revision_socio (
   actualizado_en   timestamptz not null default now()
 );
 alter table revision_socio enable row level security;
+drop policy if exists revision_admin on revision_socio;
 create policy revision_admin on revision_socio for all using (es_admin()) with check (es_admin());
 grant select, insert, update on revision_socio to authenticated;
 
@@ -143,9 +148,9 @@ create or replace view socios_admin with (security_invoker = true) as
 grant select on socios_admin to authenticated;
 
 -- ===== Negocio: documento y autorización de datos =====
-alter table negocios add column documento_representante text;
-alter table negocios add column acepta_datos boolean not null default false;
-alter table negocios add column acepta_datos_en timestamptz;
+alter table negocios add column if not exists documento_representante text;
+alter table negocios add column if not exists acepta_datos boolean not null default false;
+alter table negocios add column if not exists acepta_datos_en timestamptz;
 grant insert (documento_representante, acepta_datos, acepta_datos_en) on negocios to authenticated;
 grant update (documento_representante, acepta_datos, acepta_datos_en) on negocios to authenticated;
 
@@ -161,9 +166,12 @@ create policy pedidos_negocio_crea on pedidos for insert with check (
 insert into storage.buckets (id, name, public) values ('documentos', 'documentos', false)
 on conflict (id) do nothing;
 -- Cada usuario sube solo a su carpeta (documentos/<su id>/...). Lee lo suyo; admin lee todo.
+drop policy if exists docs_subir on storage.objects;
 create policy docs_subir on storage.objects for insert to authenticated
   with check (bucket_id = 'documentos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists docs_reemplazar on storage.objects;
 create policy docs_reemplazar on storage.objects for update to authenticated
   using (bucket_id = 'documentos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists docs_ver on storage.objects;
 create policy docs_ver on storage.objects for select to authenticated
   using (bucket_id = 'documentos' and ((storage.foldername(name))[1] = auth.uid()::text or es_admin()));
