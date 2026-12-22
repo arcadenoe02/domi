@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../suave/estilo_suave.dart';
+import '../suave/socio_suave.dart' show temaSuave;
 import '../logica/hora.dart';
 import '../contrato/contrato.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -70,97 +72,99 @@ class _DetalleSocioPageState extends State<DetalleSocioPage> {
   @override
   Widget build(BuildContext context) {
     final s = widget.socio;
-    final t = Theme.of(context).textTheme;
     final completo = chequeosSocio.keys.every((k) => _rev[k] == true);
     final v = _verif;
     return Scaffold(
       appBar: AppBar(title: Text(s.nombre), actions: const [AccionesCuenta()]),
-      body: !_cargado ? const Center(child: CircularProgressIndicator()) : ListView(
-        padding: const EdgeInsets.all(16),
+      body: !_cargado ? const Center(child: CircularProgressIndicator()) : Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760), child: ListView(key: const Key('detalle_lista'),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
         children: [
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            Chip(label: Text('Estado: $_estado')),
-            Chip(avatar: Icon(_waOk ? Icons.check : Icons.close, size: 18),
-                label: Text(_waOk ? 'WhatsApp confirmado' : 'WhatsApp sin confirmar')),
-          ]),
-          const SizedBox(height: 8),
-          Text('Cédula ${s.documento} · Cel ${s.telefono}'),
-          if (!_waOk && s.codigoWhatsapp != null)
-            Row(children: [
-              Expanded(child: Text('Código de WhatsApp esperado: ${s.codigoWhatsapp}')),
-              TextButton(
-                onPressed: () async {
-                  await widget.repo.confirmarWhatsapp(s.id);
-                  setState(() => _waOk = true);
-                },
-                child: const Text('Recibí el código'),
-              ),
+          SeccionSuave(hijos: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              Chip(label: Text('Estado: $_estado')),
+              Chip(avatar: Icon(_waOk ? Icons.check : Icons.close, size: 18),
+                  label: Text(_waOk ? 'WhatsApp confirmado' : 'WhatsApp sin confirmar')),
             ]),
-          TextButton.icon(
-            onPressed: () => launchUrl(Uri.parse('https://wa.me/${numeroWa(s.telefono)}')),
-            icon: const Icon(Icons.chat), label: const Text('Escribirle por WhatsApp'),
-          ),
-          const Divider(),
-          if (v == null)
-            const Text('Todavía no ha enviado documentos.')
-          else ...[
-            Text('Datos', style: t.titleMedium),
-            Text('Nacimiento: ${v['fecha_nacimiento']}'),
-            Text('Dirección: ${v['direccion']} · Barrio ${v['barrio']}'),
-            Text('Autorizó tratamiento de datos: ${(v['acepta_datos_en'] as String?)?.substring(0, 10) ?? 'sí'}'),
-            const SizedBox(height: 12),
-            Text('Fotos', style: t.titleMedium),
-            Wrap(spacing: 8, children: [
-              for (final (k, titulo) in [('cedula_frente', 'Cédula frente'), ('cedula_reverso', 'Cédula reverso'), ('selfie', 'Selfie con cédula')])
-                OutlinedButton.icon(onPressed: () => _verFoto(titulo, v[k] as String?),
-                    icon: const Icon(Icons.image), label: Text(titulo)),
-            ]),
-            const SizedBox(height: 12),
-            Text('Referencias', style: t.titleMedium),
-            for (final r in (v['referencias'] as List).cast<Map>())
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${r['nombre']} (${r['relacion']})'),
-                subtitle: Text('${r['telefono']}'),
-                trailing: IconButton(icon: const Icon(Icons.call),
-                    onPressed: () => launchUrl(Uri.parse('tel:${r['telefono']}'))),
-              ),
-          ],
-          const Divider(),
-          Text('Contrato', style: t.titleMedium),
-          FutureBuilder<List<Aceptacion>>(
-            future: repositorioContrato().aceptaciones(widget.socio.id),
-            builder: (context, s) {
-              final a = (s.data?.isNotEmpty ?? false) ? s.data!.first : null;
-              return ListTile(
-                key: const Key('estado_contrato'),
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(a == null ? Icons.pending_actions : Icons.verified,
-                    color: a == null ? Colors.orange : Colors.green),
-                title: Text(a == null ? 'Aún no ha firmado el contrato'
-                    : 'Firmó la versión ${a.version} el ${fechaCorta(enColombia(a.aceptadoEn))} a las ${horaColombia(a.aceptadoEn)}'),
-                subtitle: const Text('Para aprobarlo debe haber firmado la versión vigente.'),
-                trailing: TextButton(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MiContratoPage(
-                      repo: repositorioContrato(), nombre: widget.socio.nombre, socioId: widget.socio.id))),
-                  child: const Text('Ver'),
+            const SizedBox(height: 10),
+            Text('Cédula ${s.documento} · Cel ${s.telefono}', style: Sv.t(16, peso: 500)),
+            if (!_waOk && s.codigoWhatsapp != null)
+              Row(children: [
+                Expanded(child: Text('Código de WhatsApp esperado: ${s.codigoWhatsapp}', style: Sv.t(14))),
+                TextButton(
+                  onPressed: () async {
+                    await widget.repo.confirmarWhatsapp(s.id);
+                    setState(() => _waOk = true);
+                  },
+                  child: const Text('Recibí el código'),
                 ),
-              );
-            },
-          ),
-          const Divider(),
-          Text('Lista de verificación', style: t.titleMedium),
-          for (final e in chequeosSocio.entries)
-            CheckboxListTile(
-              key: Key(e.key),
-              contentPadding: EdgeInsets.zero,
-              value: _rev[e.key] == true,
-              onChanged: v == null ? null : (x) => _marcar(e.key, x ?? false),
-              title: Text(e.value),
+              ]),
+            TextButton.icon(
+              onPressed: () => launchUrl(Uri.parse('https://wa.me/${numeroWa(s.telefono)}')),
+              icon: const Icon(Icons.chat), label: const Text('Escribirle por WhatsApp'),
             ),
-          TextField(controller: _notas, maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Notas internas (no las ve el socio)')),
-          const SizedBox(height: 16),
+          ]),
+          if (v == null)
+            SeccionSuave(hijos: [Text('Todavía no ha enviado documentos.', style: Sv.t(15, color: Sv.tenue))])
+          else ...[
+            SeccionSuave(titulo: 'Datos', hijos: [
+              Text('Nacimiento: ${v['fecha_nacimiento']}', style: Sv.t(15)),
+              Text('Dirección: ${v['direccion']} · Barrio ${v['barrio']}', style: Sv.t(15)),
+              Text('Autorizó tratamiento de datos: ${(v['acepta_datos_en'] as String?)?.substring(0, 10) ?? 'sí'}', style: Sv.t(15)),
+            ]),
+            SeccionSuave(titulo: 'Fotos', hijos: [
+              Wrap(spacing: 10, runSpacing: 10, children: [
+                for (final (k, titulo) in [('cedula_frente', 'Cédula frente'), ('cedula_reverso', 'Cédula reverso'), ('selfie', 'Selfie con cédula')])
+                  OutlinedButton.icon(onPressed: () => _verFoto(titulo, v[k] as String?),
+                      icon: const Icon(Icons.image), label: Text(titulo)),
+              ]),
+            ]),
+            SeccionSuave(titulo: 'Referencias', hijos: [
+              for (final r in (v['referencias'] as List).cast<Map>())
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${r['nombre']} (${r['relacion']})'),
+                  subtitle: Text('${r['telefono']}'),
+                  trailing: BotonRedondo(icono: Icons.call_rounded, tam: 44, ayuda: 'Llamar',
+                      alTocar: () => launchUrl(Uri.parse('tel:${r['telefono']}'))),
+                ),
+            ]),
+          ],
+          SeccionSuave(titulo: 'Contrato', hijos: [
+            FutureBuilder<List<Aceptacion>>(
+              future: repositorioContrato().aceptaciones(widget.socio.id),
+              builder: (context, s) {
+                final a = (s.data?.isNotEmpty ?? false) ? s.data!.first : null;
+                return ListTile(
+                  key: const Key('estado_contrato'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(a == null ? Icons.pending_actions : Icons.verified,
+                      color: a == null ? Sv.tenue : Sv.naranja),
+                  title: Text(a == null ? 'Aún no ha firmado el contrato'
+                      : 'Firmó la versión ${a.version} el ${fechaCorta(enColombia(a.aceptadoEn))} a las ${horaColombia(a.aceptadoEn)}'),
+                  subtitle: const Text('Para aprobarlo debe haber firmado la versión vigente.'),
+                  trailing: TextButton(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => Theme(data: temaSuave(),
+                        child: MiContratoPage(repo: repositorioContrato(), nombre: widget.socio.nombre, socioId: widget.socio.id)))),
+                    child: const Text('Ver'),
+                  ),
+                );
+              },
+            ),
+          ]),
+          SeccionSuave(titulo: 'Lista de verificación', hijos: [
+            for (final e in chequeosSocio.entries)
+              CheckboxListTile(
+                key: Key(e.key),
+                contentPadding: EdgeInsets.zero,
+                value: _rev[e.key] == true,
+                onChanged: v == null ? null : (x) => _marcar(e.key, x ?? false),
+                title: Text(e.value, style: Sv.t(15)),
+              ),
+            const SizedBox(height: 8),
+            TextField(controller: _notas, maxLines: 3,
+                decoration: const InputDecoration(hintText: 'Notas internas (no las ve el socio)')),
+          ]),
           if (_estado != 'aprobado')
             FilledButton.icon(
               key: const Key('aprobar'),
@@ -171,7 +175,7 @@ class _DetalleSocioPageState extends State<DetalleSocioPage> {
           if (_estado == 'aprobado')
             OutlinedButton(onPressed: () => _cambiarEstado('suspendido'), child: const Text('Suspender')),
         ],
-      ),
+      ))),
     );
   }
 }

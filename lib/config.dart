@@ -21,5 +21,5 @@ String origenWeb() {
   return (b.scheme == 'http' || b.scheme == 'https') ? b.origin : 'https://domi-7d0eb.web.app';
 }
 
-/// El diseño nuevo se ve primero en la demo.
-bool get temaNuevoActivo => demoForzado;
+/// Diseño suave y líquido (aprobado por Eme el 22-12-2026): toda la app.
+bool get temaNuevoActivo => true;

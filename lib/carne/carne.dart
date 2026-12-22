@@ -250,7 +250,7 @@ Widget _suave(Carne c) => Container(
           Container(width: 40, height: 40, decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.naranja),
               child: const Icon(Icons.electric_scooter_rounded, color: Sv.texto, size: 22)),
           const SizedBox(width: 10),
-          Text('Domi', style: Sv.t(24, peso: 600, espacio: -0.5)),
+          Flexible(child: Text('Domi', style: Sv.t(24, peso: 600, espacio: -0.5), overflow: TextOverflow.ellipsis)),
           const Spacer(),
           Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(shape: BoxShape.rectangle, borderRadius: BorderRadius.circular(20),
@@ -292,40 +292,50 @@ class VerificarCarnePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Verificación Domi'), backgroundColor: temaNuevoActivo ? null : verdeDomi, foregroundColor: temaNuevoActivo ? null : Colors.white),
-      body: FutureBuilder<Carne?>(
+      backgroundColor: Sv.fondo,
+      body: SafeArea(child: FutureBuilder<Carne?>(
         future: repo.verificar(token),
         builder: (context, s) {
           if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           final c = s.data;
           final ok = c?.activo == true;
-          return Center(child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(ok ? Icons.verified : Icons.gpp_bad, size: 72, color: ok ? verdeDomi : Colors.red.shade700),
-              const SizedBox(height: 12),
+          const rojo = Color(0xFFC62828);
+          return Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24), child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Relieve(radio: 44, padding: const EdgeInsets.fromLTRB(24, 24, 24, 26), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                Container(width: 40, height: 40, decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.naranja),
+                    child: const Icon(Icons.electric_scooter_rounded, color: Sv.texto, size: 22)),
+                const SizedBox(width: 10),
+                Flexible(child: Text('Verificación Domi', style: Sv.t(20, peso: 600), overflow: TextOverflow.ellipsis)),
+              ]),
+              const SizedBox(height: 22),
+              Container(width: 84, height: 84, decoration: BoxDecoration(shape: BoxShape.circle,
+                  color: ok ? Sv.naranja : const Color(0xFFFDE7E7),
+                  boxShadow: ok ? [BoxShadow(color: Sv.naranja.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 6))] : Sv.relieve(5)),
+                  child: Icon(ok ? Icons.verified_rounded : Icons.gpp_bad_rounded, size: 44, color: ok ? Sv.texto : rojo)),
+              const SizedBox(height: 14),
               Text(c == null ? 'Carné no válido' : ok ? 'Socio activo de Domi' : 'Este socio NO está activo',
-                  key: const Key('resultado_carne'),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: ok ? verdeDomi : Colors.red.shade700, fontWeight: FontWeight.bold)),
+                  key: const Key('resultado_carne'), textAlign: TextAlign.center,
+                  style: Sv.t(26, peso: 600, espacio: -0.4, color: ok ? Sv.texto : rojo)),
               if (c != null) ...[
-                const SizedBox(height: 16),
-                _foto(c, 110),
-                const SizedBox(height: 8),
-                Text(c.nombre, style: Theme.of(context).textTheme.titleLarge),
-                Text(c.numeroTexto),
+                const SizedBox(height: 18),
+                Hundido(ancho: 130, alto: 130, radio: 65, profundidad: 6, child: Center(child: _foto(c, 104))),
                 const SizedBox(height: 12),
-                const Text('Compara la foto con la persona que tienes enfrente.', textAlign: TextAlign.center),
+                Text(c.nombre, style: Sv.t(22, peso: 500)),
+                Text(c.numeroTexto, style: Sv.t(13, color: Sv.tenue, espacio: 1)),
+                const SizedBox(height: 14),
+                Text('Compara la foto con la persona que tienes enfrente.', textAlign: TextAlign.center, style: Sv.t(14)),
               ],
               if (!ok) ...[
                 const SizedBox(height: 12),
-                const Text('No le entregues pedidos ni dinero. Si tienes dudas, comunícate con Domi.',
-                    textAlign: TextAlign.center),
+                Text('No le entregues pedidos ni dinero. Si tienes dudas, comunícate con Domi.',
+                    textAlign: TextAlign.center, style: Sv.t(14, color: rojo)),
               ],
-            ]),
-          ));
+            ])),
+          )));
         },
-      ),
+      )),
     );
   }
 }

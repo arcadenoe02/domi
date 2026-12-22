@@ -41,7 +41,7 @@ class Relieve extends StatelessWidget {
         decoration: BoxDecoration(color: Sv.fondo, shape: forma,
             borderRadius: forma == BoxShape.circle ? null : BorderRadius.circular(radio),
             boxShadow: Sv.relieve(profundidad)),
-        child: child,
+        child: child == null ? null : Material(type: MaterialType.transparency, child: child),
       );
 }
 
@@ -449,4 +449,20 @@ class _Llenado extends CustomPainter {
   }
   @override
   bool shouldRepaint(_Llenado o) => o.v != v;
+}
+
+/// Bloque en relieve con título: para agrupar datos en cualquier pantalla.
+class SeccionSuave extends StatelessWidget {
+  final String? titulo;
+  final List<Widget> hijos;
+  const SeccionSuave({super.key, this.titulo, required this.hijos});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Relieve(radio: 32, profundidad: 7, padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (titulo != null) ...[Text(titulo!, style: Sv.t(19, peso: 600)), const SizedBox(height: 8)],
+              ...hijos,
+            ])),
+      );
 }

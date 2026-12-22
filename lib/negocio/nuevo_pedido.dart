@@ -5,6 +5,7 @@ import '../datos/repositorio.dart';
 import '../datos/rutas.dart';
 import '../logica/tarifa.dart';
 import 'mapa.dart';
+import '../suave/estilo_suave.dart';
 
 class NuevoPedidoPage extends StatefulWidget {
   final RepositorioNegocio repo;
@@ -65,7 +66,7 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
           children: [
             Text('Recoge en: ${widget.negocio.ubicacion.direccion}', style: t.bodyMedium),
             const SizedBox(height: 8),
@@ -73,8 +74,9 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
             const SizedBox(height: 8),
             SizedBox(
               height: 280,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+              child: Container(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), boxShadow: Sv.relieve(7)),
+                clipBehavior: Clip.antiAlias,
                 child: MapaPedido(
                   recogida: widget.negocio.ubicacion.punto,
                   destino: _destino,
@@ -86,25 +88,27 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
             const SizedBox(height: 12),
             if (_calculando) const LinearProgressIndicator(),
             if (tarifa != null)
-              Card(
-                color: verdeDomi.withValues(alpha: 0.08),
-                child: ListTile(
-                  leading: Icon(Icons.electric_scooter, color: verdeDomi),
-                  title: Text(pesos(tarifa), key: const Key('tarifa_pedido'),
-                      style: t.headlineSmall?.copyWith(color: verdeDomi)),
-                  subtitle: Text('${_ruta!.metros} m de recorrido'
-                      '${_ruta!.estimada ? ' (aproximado)' : ''}'),
-                ),
-              ),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Relieve(radio: 30, padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  Container(width: 46, height: 46, decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.naranja),
+                      child: const Icon(Icons.electric_scooter_rounded, color: Sv.texto)),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text('${_ruta!.metros} m de recorrido${_ruta!.estimada ? ' (aproximado)' : ''}',
+                      style: Sv.t(14, color: Sv.tenue))),
+                  Text(pesos(tarifa), key: const Key('tarifa_pedido'), style: Sv.t(30, peso: 700, espacio: -0.5)),
+                ]))),
             const SizedBox(height: 8),
             TextFormField(controller: _direccion, validator: _requerido,
                 decoration: const InputDecoration(labelText: 'Dirección o referencia de entrega')),
+            const SizedBox(height: 12),
             TextFormField(controller: _nombre, validator: _requerido,
                 decoration: const InputDecoration(labelText: 'Nombre de quien recibe')),
+            const SizedBox(height: 12),
             TextFormField(controller: _telefono, keyboardType: TextInputType.phone,
                 validator: (v) => (v == null || v.replaceAll(RegExp(r'\D'), '').length < 10)
                     ? 'Celular de 10 dígitos' : null,
                 decoration: const InputDecoration(labelText: 'Celular de quien recibe')),
+            const SizedBox(height: 12),
             TextFormField(controller: _nota,
                 decoration: const InputDecoration(labelText: 'Nota para el socio (opcional)')),
             const SizedBox(height: 20),

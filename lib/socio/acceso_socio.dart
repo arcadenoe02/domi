@@ -5,7 +5,7 @@ import '../contrato/contrato.dart';
 import '../comun/whatsapp.dart';
 import 'documentos_socio.dart';
 import '../datos/repositorio.dart';
-import 'inicio_socio.dart';
+import '../suave/socio_suave.dart';
 
 /// Entrada del socio: ingreso, registro y espera de aprobación.
 class AccesoSocio extends StatelessWidget {
@@ -79,7 +79,7 @@ class _EstadoSocioState extends State<_EstadoSocio> {
               alReintentar: () => setState(() => _recarga++)));
         }
         return PuertaContrato(repo: RepositorioContratoSupabase(),
-            hijo: InicioSocioPage(repo: RepositorioSocioSupabase(), nombreSocio: nombre ?? 'Titular de la cuenta'));
+            hijo: SocioSuave(repo: RepositorioSocioSupabase(), nombre: nombre ?? 'Socio Domi', usarGps: true));
       },
     );
   }

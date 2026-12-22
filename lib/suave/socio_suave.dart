@@ -6,7 +6,6 @@ import '../carne/carne.dart';
 import '../contrato/contrato.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
-import '../logica/hora.dart';
 import '../logica/tarifa.dart';
 import '../socio/mapa_socio.dart';
 import '../tema.dart';
@@ -49,7 +48,10 @@ ThemeData temaSuave() {
     textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(Sv.texto),
         textStyle: WidgetStatePropertyAll(Sv.t(15, peso: 600)))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(shape: pill,
-        minimumSize: const WidgetStatePropertyAll(Size(64, 52)), foregroundColor: const WidgetStatePropertyAll(Sv.texto))),
+        minimumSize: const WidgetStatePropertyAll(Size(64, 54)), foregroundColor: const WidgetStatePropertyAll(Sv.texto),
+        backgroundColor: const WidgetStatePropertyAll(Color(0xFFE6EAE8)), side: const WidgetStatePropertyAll(BorderSide.none),
+        elevation: const WidgetStatePropertyAll(5), shadowColor: WidgetStatePropertyAll(Sv.sombra.withValues(alpha: 0.6)),
+        textStyle: WidgetStatePropertyAll(Sv.t(16, peso: 600)))),
     checkboxTheme: CheckboxThemeData(fillColor: WidgetStateProperty.resolveWith((s) =>
         s.contains(WidgetState.selected) ? Sv.naranja : null), checkColor: const WidgetStatePropertyAll(Sv.texto)),
     inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Sv.hundidoFondo,
@@ -63,12 +65,12 @@ ThemeData temaSuave() {
 /// App del socio con el estilo suave y líquido.
 class SocioSuave extends StatefulWidget {
   final RepositorioSocio repo;
-  final AlmacenDemo almacen;
+  final AlmacenDemo? almacen;
   final String socioId, nombre;
   final int numero;
   final bool usarGps;
   final bool animarEntrada;
-  const SocioSuave({super.key, required this.repo, required this.almacen, required this.socioId, required this.nombre,
+  const SocioSuave({super.key, required this.repo, this.almacen, this.socioId = '', required this.nombre,
       this.numero = 7, this.usarGps = false, this.animarEntrada = true});
   @override
   State<SocioSuave> createState() => _SocioSuaveState();
@@ -83,6 +85,8 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
   bool _disponible = true;
   int _indice = 0;
   final _codigo = TextEditingController();
+  late final Stream<List<Pedido>> _entregas = widget.repo.entregadosHoy();
+  late final Future<Carne?> _carne = repositorioCarne().miCarne().catchError((_) => null);
 
   @override
   void initState() {
@@ -157,7 +161,10 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
                   stream: widget.repo.enCurso(),
                   builder: (context, cur) => StreamBuilder<List<Pedido>>(
                     stream: widget.repo.disponibles(),
-                    builder: (context, disp) => _contenido(cur.data, disp.data ?? const []),
+                    builder: (context, disp) => StreamBuilder<List<Pedido>>(
+                      stream: _entregas,
+                      builder: (context, ent) => _contenido(cur.data, disp.data ?? const [], ent.data ?? const []),
+                    ),
                   ),
                 ),
               ),
@@ -171,9 +178,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
     );
   }
 
-  Widget _contenido(Pedido? actual, List<Pedido> lista) {
-    final hoy = widget.almacen.pedidos.where((p) => p.socioId == widget.socioId && p.estado == EstadoPedido.entregado
-        && mismoDiaColombia(widget.almacen.entregadoEn[p.id] ?? p.creadoEn, DateTime.now())).toList();
+  Widget _contenido(Pedido? actual, List<Pedido> lista, List<Pedido> hoy) {
     final n = hoy.length;
     final pct = porcentajeSocio(n, 100);
     final ganado = (hoy.fold(0, (a, p) => a + p.tarifa) * pct / 100).round();
@@ -201,7 +206,8 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
           ])),
           _circuloLinea(widget.nombre.split(' ').map((p) => p[0]).take(2).join()),
           const SizedBox(width: 6),
-          _circuloLinea(widget.numero.toString().padLeft(2, '0')),
+          FutureBuilder<Carne?>(future: _carne, builder: (_, c) =>
+              _circuloLinea((c.data?.numero ?? widget.numero).toString().padLeft(2, '0'))),
         ]),
         const SizedBox(height: 18),
         Hundido(radio: 34, padding: const EdgeInsets.fromLTRB(20, 10, 8, 10), child: Row(children: [

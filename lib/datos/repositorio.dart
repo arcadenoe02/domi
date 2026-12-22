@@ -55,6 +55,8 @@ abstract class RepositorioSocio {
   /// Cierra con el código del cliente. Lanza error si el código no es correcto.
   Future<void> cerrar(String pedidoId, String codigo);
   Future<void> enviarUbicacion(LatLng punto, {String? pedidoId});
+  /// Pedidos que este socio entregó hoy (hora de Colombia).
+  Stream<List<Pedido>> entregadosHoy();
 }
 
 /// Almacén en memoria compartido por negocio y socio en modo demostración,
@@ -273,6 +275,10 @@ class RepositorioSocioDemo implements RepositorioSocio {
       _a.pedidos.where((p) => p.estado == EstadoPedido.buscandoSocio && p.pagado).toList());
 
   @override
+  Stream<List<Pedido>> entregadosHoy() => _a.observar(() => _a.pedidos.where((p) => p.socioId == yo &&
+      p.estado == EstadoPedido.entregado && mismoDiaColombia(_a.entregadoEn[p.id] ?? p.creadoEn, DateTime.now())).toList());
+
+  @override
   Stream<Pedido?> enCurso() => _a.observar(() {
         for (final p in _a.pedidos) {
           if (p.socioId == yo && (p.estado == EstadoPedido.asignado || p.estado == EstadoPedido.recogido)) {
@@ -395,6 +401,17 @@ class RepositorioSocioSupabase implements RepositorioSocio {
   @override
   Future<void> cerrar(String pedidoId, String codigo) =>
       _db.rpc('cerrar_pedido', params: {'p_pedido': pedidoId, 'p_codigo': codigo.trim()});
+
+  @override
+  Stream<List<Pedido>> entregadosHoy() => _db
+      .from('pedidos')
+      .stream(primaryKey: ['id'])
+      .eq('socio_id', _uid)
+      .map((f) => f
+          .where((m) => m['estado'] == 'entregado' && m['entregado_en'] != null &&
+              mismoDiaColombia(DateTime.parse(m['entregado_en'] as String), DateTime.now()))
+          .map(Pedido.desdeMapa)
+          .toList());
 
   @override
   Future<void> enviarUbicacion(LatLng punto, {String? pedidoId}) async {

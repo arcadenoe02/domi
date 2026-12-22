@@ -6,7 +6,7 @@ import '../datos/repositorio.dart';
 import '../comun/cuenta.dart';
 import '../comun/datos_personales.dart';
 import 'mapa.dart';
-import 'pedidos.dart';
+import '../suave/negocio_suave.dart';
 
 /// Entrada del negocio: si hay sesión muestra sus pedidos; si no, ingreso o registro.
 class AccesoNegocio extends StatelessWidget {
@@ -29,7 +29,7 @@ class AccesoNegocio extends StatelessWidget {
             return AvisoCuenta(titulo: 'Domi Negocios', mensaje: 'No pudimos cargar tu negocio.\n(${s.error})');
           }
           if (s.data == null) return const _RegistroNegocioPage();
-          return PedidosNegocioPage(repo: RepositorioSupabase());
+          return NegocioSuave(repo: RepositorioSupabase());
         },
       ),
     );
@@ -79,7 +79,7 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
       });
       if (mounted) {
         Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => PedidosNegocioPage(repo: RepositorioSupabase())));
+            MaterialPageRoute(builder: (_) => NegocioSuave(repo: RepositorioSupabase())));
       }
     } catch (e) {
       if (mounted) {

@@ -27,6 +27,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('María Gómez (exjefe)'), findsOneWidget);
     // No se puede aprobar sin la lista completa.
+    await tester.scrollUntilVisible(find.byKey(const Key('aprobar')), 300, scrollable: find.descendant(of: find.byKey(const Key('detalle_lista')), matching: find.byType(Scrollable)).first);
     expect(tester.widget<FilledButton>(find.byKey(const Key('aprobar'))).onPressed, isNull);
     for (final k in chequeosSocio.keys) {
       await tester.ensureVisible(find.byKey(Key(k)));
@@ -52,7 +53,7 @@ void main() {
 
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byKey(const Key('modo_pruebas')));
     await tester.pumpAndSettle();
     expect(await repo.modoPruebas(), isFalse);
   });
@@ -74,7 +75,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byKey(const Key('eta')), findsOneWidget);
-    expect(find.textContaining('Ana lleva tu pedido'), findsOneWidget);
+    expect(find.text('en patineta eléctrica'), findsOneWidget);
     await tester.pumpWidget(const SizedBox()); // detiene el temporizador
   });
 }
