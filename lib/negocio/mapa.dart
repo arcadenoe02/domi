@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import '../config.dart';
+import '../tema.dart';
 
-const verdeDomi = Color(0xFF1B8A5A);
+/// Verde de la marca: matcha con el tema nuevo (demo), verde clásico con el tema actual.
+Color get verdeDomi => temaNuevoActivo ? Paleta.matcha : const Color(0xFF1B8A5A);
 
 /// Mapa de OpenStreetMap con recogida, destino y ruta. Tocar el mapa elige el destino.
 class MapaPedido extends StatelessWidget {
@@ -48,7 +51,7 @@ class MapaPedido extends StatelessWidget {
           ]),
         MarkerLayer(markers: [
           Marker(point: recogida, width: 40, height: 40,
-              child: const Icon(Icons.storefront, color: verdeDomi, size: 36)),
+              child: Icon(Icons.storefront, color: verdeDomi, size: 36)),
           if (destino != null)
             Marker(point: destino!, width: 40, height: 40,
                 child: const Icon(Icons.location_on, color: Colors.redAccent, size: 40)),

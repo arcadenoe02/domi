@@ -89,7 +89,7 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
               Card(
                 color: verdeDomi.withValues(alpha: 0.08),
                 child: ListTile(
-                  leading: const Icon(Icons.electric_scooter, color: verdeDomi),
+                  leading: Icon(Icons.electric_scooter, color: verdeDomi),
                   title: Text(pesos(tarifa), key: const Key('tarifa_pedido'),
                       style: t.headlineSmall?.copyWith(color: verdeDomi)),
                   subtitle: Text('${_ruta!.metros} m de recorrido'

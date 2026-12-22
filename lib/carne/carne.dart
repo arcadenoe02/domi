@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
+import '../tema.dart';
 import '../negocio/mapa.dart';
 
 /// Datos que muestra el carné (y la página pública de verificación).
@@ -100,9 +101,9 @@ String _iniciales(String nombre) =>
 
 Widget _foto(Carne c, double tam) => CircleAvatar(
       radius: tam / 2,
-      backgroundColor: Colors.white,
+      backgroundColor: temaNuevoActivo ? Paleta.crema : Colors.white,
       foregroundImage: c.fotoUrl == null ? null : NetworkImage(c.fotoUrl!),
-      child: Text(_iniciales(c.nombre), style: TextStyle(fontSize: tam / 3, color: verdeDomi,
+      child: Text(_iniciales(c.nombre), style: TextStyle(fontSize: tam / 3, color: temaNuevoActivo ? Paleta.nogal : verdeDomi,
           fontWeight: FontWeight.bold)),
     );
 
@@ -128,7 +129,7 @@ class _CarnePageState extends State<CarnePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F5F3),
+      backgroundColor: temaNuevoActivo ? null : const Color(0xFFF2F5F3),
       appBar: AppBar(title: const Text('Mi carné')),
       body: FutureBuilder<Carne?>(
         future: _f,
@@ -170,11 +171,16 @@ class TarjetaCarne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = carne;
+    final n = temaNuevoActivo;
+    final sobreCab = n ? Paleta.nogal : Colors.white;
+    final sobreCabTenue = n ? Paleta.nogal.withValues(alpha: 0.72) : Colors.white70;
+    final tenue = n ? Paleta.cremaTenue : Colors.black54;
     return Container(
       width: 340,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: Colors.white,
+        borderRadius: BorderRadius.circular(n ? 28 : 20),
+        color: n ? Paleta.nogalPanel : Colors.white,
+        border: n ? Border.all(color: const Color(0x1FFFFFFF)) : null,
         boxShadow: const [BoxShadow(blurRadius: 18, color: Color(0x22000000), offset: Offset(0, 6))],
       ),
       clipBehavior: Clip.antiAlias,
@@ -182,24 +188,24 @@ class TarjetaCarne extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-          decoration: const BoxDecoration(gradient: LinearGradient(
-              colors: [verdeDomi, Color(0xFF0F5E3C)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+          decoration: BoxDecoration(gradient: LinearGradient(
+              colors: n ? const [Paleta.matcha, Paleta.matchaHondo] : const [Color(0xFF1B8A5A), Color(0xFF0F5E3C)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
           child: Column(children: [
-            const Row(children: [
-              Icon(Icons.electric_scooter, color: Colors.white),
+            Row(children: [
+              Icon(Icons.electric_scooter, color: sobreCab),
               SizedBox(width: 8),
-              Text('Domi', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+              Text('Domi', style: TextStyle(color: sobreCab, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
               SizedBox(width: 12),
               Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight,
                   child: Text('SOCIO DOMICILIARIO',
-                      style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2)))),
+                      style: TextStyle(color: sobreCabTenue, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700)))),
             ]),
             const SizedBox(height: 18),
             _foto(c, 104),
             const SizedBox(height: 12),
             Text(c.nombre, textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-            Text(c.numeroTexto, style: const TextStyle(color: Colors.white70, letterSpacing: 1.5)),
+                style: TextStyle(color: sobreCab, fontSize: 22, fontWeight: FontWeight.w800)),
+            Text(c.numeroTexto, style: TextStyle(color: sobreCabTenue, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
           ]),
         ),
         Padding(
@@ -208,19 +214,23 @@ class TarjetaCarne extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: c.activo ? const Color(0xFFE3F4EA) : const Color(0xFFFDE7E7),
+                color: c.activo ? (n ? Paleta.peonia : const Color(0xFFE3F4EA)) : const Color(0xFFFDE7E7),
                 borderRadius: BorderRadius.circular(30),
               ),
               child: Text(c.activo ? '● ACTIVO' : '● NO ACTIVO',
-                  style: TextStyle(color: c.activo ? verdeDomi : Colors.red.shade700, fontWeight: FontWeight.bold)),
+                  style: TextStyle(color: c.activo ? (n ? Paleta.nogal : verdeDomi) : Colors.red.shade700, fontWeight: FontWeight.w900, letterSpacing: 1)),
             ),
             const SizedBox(height: 14),
-            QrImageView(data: c.enlace, size: 170, eyeStyle: const QrEyeStyle(color: verdeDomi,
-                eyeShape: QrEyeShape.square), dataModuleStyle: const QrDataModuleStyle(color: Color(0xFF113322),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: n ? Paleta.crema : Colors.white, borderRadius: BorderRadius.circular(18)),
+              child: QrImageView(data: c.enlace, size: 170, eyeStyle: QrEyeStyle(color: n ? Paleta.nogal : verdeDomi,
+                eyeShape: QrEyeShape.square), dataModuleStyle: QrDataModuleStyle(color: n ? Paleta.nogal : const Color(0xFF113322),
                 dataModuleShape: QrDataModuleShape.square)),
+            ),
             const SizedBox(height: 6),
-            const Text('Escanea para verificar', style: TextStyle(fontSize: 12, color: Colors.black54)),
-            const Text('San José del Guaviare', style: TextStyle(fontSize: 12, color: Colors.black45)),
+            Text('Escanea para verificar', style: TextStyle(fontSize: 12, color: tenue)),
+            Text('San José del Guaviare', style: TextStyle(fontSize: 12, color: tenue)),
           ]),
         ),
       ]),
@@ -237,7 +247,7 @@ class VerificarCarnePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Verificación Domi'), backgroundColor: verdeDomi, foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('Verificación Domi'), backgroundColor: temaNuevoActivo ? null : verdeDomi, foregroundColor: temaNuevoActivo ? null : Colors.white),
       body: FutureBuilder<Carne?>(
         future: repo.verificar(token),
         builder: (context, s) {

@@ -115,7 +115,7 @@ class LeyendaMapa extends StatelessWidget {
         Text(t, style: const TextStyle(fontSize: 12))]);
     return Wrap(spacing: 12, runSpacing: 4, children: [
       item(Container(width: 12, height: 12, decoration: const BoxDecoration(color: Color(0xFF1E6FD9), shape: BoxShape.circle)), 'Tú'),
-      item(const Icon(Icons.storefront, color: verdeDomi, size: 16), 'Negocio'),
+      item(Icon(Icons.storefront, color: verdeDomi, size: 16), 'Negocio'),
       item(const Icon(Icons.location_on, color: Colors.redAccent, size: 16), 'Cliente'),
       item(Container(width: 16, height: 3, color: const Color(0xFF1E6FD9)), 'Tu camino'),
       item(Container(width: 16, height: 3, color: verdeDomi), 'Ruta de entrega'),

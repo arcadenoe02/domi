@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../tema.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
@@ -41,7 +42,7 @@ class _TarjetaWhatsappState extends State<TarjetaWhatsapp> {
         final codigo = perfil['codigo_whatsapp'] as String? ?? '';
         final msg = 'Hola, soy ${perfil['nombre']}. Mi código de verificación de Domi es $codigo';
         return Card(
-          color: Colors.amber.shade50,
+          color: ColoresDomi.de(context).aviso,
           margin: const EdgeInsets.all(12),
           child: Padding(
             padding: const EdgeInsets.all(16),

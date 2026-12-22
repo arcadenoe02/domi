@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'config.dart';
+import 'tema.dart';
 import 'datos/repositorio.dart';
 import 'demo/demo_page.dart';
 import 'logica/tarifa.dart';
@@ -26,11 +27,12 @@ class DomiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inicio = _paginaInicial(); // decide si es la demo antes de elegir el tema
     return MaterialApp(
       title: 'Domi',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: verdeDomi, useMaterial3: true),
-      home: _paginaInicial(),
+      theme: temaNuevoActivo ? temaNuevo() : temaViejo(),
+      home: inicio,
     );
   }
 }
@@ -71,7 +73,7 @@ class _InicioPageState extends State<InicioPage> {
     final tarifa = calcularTarifa(metros.round());
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Domi'), backgroundColor: verdeDomi, foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('Domi'), backgroundColor: temaNuevoActivo ? null : verdeDomi, foregroundColor: temaNuevoActivo ? null : Colors.white),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),

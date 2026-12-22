@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../tema.dart';
+import '../config.dart';
 import '../comun/cuenta.dart';
 import 'detalle_socio.dart';
 import '../datos/modelos.dart';
@@ -106,7 +108,7 @@ class _Resumen extends StatelessWidget {
                 Text('${entregados.length} de $metaEquilibrio · ${(avance * 100).round()} %'),
                 const SizedBox(height: 16),
                 Card(child: ListTile(
-                  leading: const Icon(Icons.trending_up, color: verdeDomi),
+                  leading: Icon(Icons.trending_up, color: verdeDomi),
                   title: Text('Si todos los días fueran como hoy: ${pesos(domi * 30)} al mes para Domi'),
                   subtitle: const Text('Antes de costos fijos (unos \$1,75 millones al mes).'),
                 )),
@@ -132,18 +134,23 @@ class _Cifra extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final cd = ColoresDomi.de(context);
+    final n = temaNuevoActivo;
+    final fondo = destacado ? cd.resalte : (n ? cd.destacado : null);
+    final sobre = destacado ? cd.sobreResalte : (n ? cd.sobreDestacado : null);
     return SizedBox(
       width: 170,
       child: Card(
-        color: destacado ? verdeDomi : null,
+        color: fondo,
+        shape: n ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)) : null,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icono, color: destacado ? Colors.white : verdeDomi),
+            Icon(icono, color: sobre ?? verdeDomi),
             const SizedBox(height: 8),
-            Text(titulo, style: t.bodySmall?.copyWith(color: destacado ? Colors.white70 : null)),
+            Text(titulo, style: t.bodySmall?.copyWith(color: sobre?.withValues(alpha: 0.78), fontWeight: n ? FontWeight.w600 : null)),
             Text(valor, style: t.titleLarge?.copyWith(
-                color: destacado ? Colors.white : null, fontWeight: FontWeight.bold)),
+                color: sobre, fontWeight: n ? FontWeight.w900 : FontWeight.bold, fontSize: n ? 26 : null)),
           ]),
         ),
       ),

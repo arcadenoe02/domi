@@ -7,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../datos/modelos.dart';
 import 'mapa.dart';
+import '../config.dart';
+import '../tema.dart';
 
 /// "Va en camino" solo cuando un socio ya tomó el pedido.
 bool yaVaEnCamino(Pedido p) => p.estado == EstadoPedido.asignado || p.estado == EstadoPedido.recogido;
@@ -28,51 +30,54 @@ class ImagenMensajeCliente extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final n = temaNuevoActivo;
+    final sobreCab = n ? Paleta.nogal : Colors.white;
+    final texto = n ? Paleta.crema : Colors.black87;
+    return DefaultTextStyle.merge(style: TextStyle(color: texto), child: Container(
       width: 360,
-      color: Colors.white,
+      color: n ? Paleta.nogalFondo : Colors.white,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          decoration: const BoxDecoration(gradient: LinearGradient(
-              colors: [verdeDomi, Color(0xFF0F5E3C)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+          decoration: BoxDecoration(gradient: LinearGradient(
+              colors: n ? const [Paleta.matcha, Paleta.matchaHondo] : const [Color(0xFF1B8A5A), Color(0xFF0F5E3C)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
           child: Column(children: [
-            const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.electric_scooter, color: Colors.white, size: 28),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.electric_scooter, color: sobreCab, size: 28),
               SizedBox(width: 8),
-              Text('Domi', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold)),
+              Text('Domi', style: TextStyle(color: sobreCab, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: -0.5)),
             ]),
             const SizedBox(height: 10),
             Text(tituloMensaje(pedido), textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: sobreCab, fontSize: 23, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text('Para ${pedido.destinatarioNombre}', style: const TextStyle(color: Colors.white70, fontSize: 15)),
+            Text('Para ${pedido.destinatarioNombre}', style: TextStyle(color: sobreCab.withValues(alpha: 0.75), fontSize: 15, fontWeight: FontWeight.w600)),
           ]),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(children: [
-            const Text('TU CÓDIGO DE ENTREGA', style: TextStyle(letterSpacing: 1.5, color: Colors.black54, fontSize: 13)),
+            Text('TU CÓDIGO DE ENTREGA', style: TextStyle(letterSpacing: 1.5, color: n ? Paleta.cremaTenue : Colors.black54, fontSize: 13, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-              decoration: BoxDecoration(color: const Color(0xFFE3F4EA), borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: verdeDomi, width: 2)),
+              decoration: BoxDecoration(color: n ? Paleta.peonia : const Color(0xFFE3F4EA), borderRadius: BorderRadius.circular(n ? 22 : 14),
+                  border: n ? null : Border.all(color: verdeDomi, width: 2)),
               child: Text(codigo, key: const Key('codigo_imagen'),
-                  style: const TextStyle(fontSize: 46, fontWeight: FontWeight.bold, letterSpacing: 12, color: Color(0xFF113322))),
+                  style: TextStyle(fontSize: 48, fontWeight: FontWeight.w900, letterSpacing: 12, color: n ? Paleta.nogal : const Color(0xFF113322))),
             ),
             const SizedBox(height: 14),
             const Text('Dáselo al socio solo cuando recibas tu pedido.', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
             Row(children: [
-              const Icon(Icons.place, color: verdeDomi, size: 20),
+              Icon(Icons.place, color: verdeDomi, size: 20),
               const SizedBox(width: 6),
               Expanded(child: Text(pedido.destinoDireccion, style: const TextStyle(fontSize: 14))),
             ]),
             const SizedBox(height: 6),
-            const Row(children: [
+            Row(children: [
               Icon(Icons.map, color: verdeDomi, size: 20),
               SizedBox(width: 6),
               Expanded(child: Text('Sigue tu domicilio en el mapa con el enlace del mensaje.', style: TextStyle(fontSize: 14))),
@@ -80,7 +85,7 @@ class ImagenMensajeCliente extends StatelessWidget {
           ]),
         ),
       ]),
-    );
+    ));
   }
 }
 
@@ -108,10 +113,10 @@ Future<void> enviarMensajeCliente(BuildContext context, Pedido p, String enlace,
         FittedBox(child: RepaintBoundary(key: clave, child: ImagenMensajeCliente(pedido: p, codigo: codigo))),
         const SizedBox(height: 10),
         SelectableText(texto, style: const TextStyle(fontSize: 13)),
-        if (!yaVaEnCamino(p)) const Padding(
+        if (!yaVaEnCamino(p)) Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text('Cuando un socio tome el pedido, el mensaje dirá "Tu Domi va en camino".',
-              style: TextStyle(fontSize: 12, color: Colors.black54)),
+              style: TextStyle(fontSize: 12, color: ColoresDomi.de(context).tenue)),
         ),
       ])),
       actions: [

@@ -3,6 +3,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+import '../tema.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -145,11 +146,11 @@ class TextoContrato extends StatelessWidget {
       hijos.add(Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Table(
-          border: TableBorder.all(color: Colors.black26),
+          border: TableBorder.all(color: ColoresDomi.de(context).borde),
           children: [
             for (var i = 0; i < tabla.length; i++)
               TableRow(
-                decoration: i == 0 ? const BoxDecoration(color: Color(0xFFE3F4EA)) : null,
+                decoration: i == 0 ? BoxDecoration(color: ColoresDomi.de(context).suave) : null,
                 children: [for (final c in tabla[i])
                   Padding(padding: const EdgeInsets.all(6), child: Text(c,
                       style: i == 0 ? base.copyWith(fontWeight: FontWeight.bold) : base))],
@@ -177,10 +178,10 @@ class TextoContrato extends StatelessWidget {
       } else {
         final pendiente = l.contains('PENDIENTE') || l.contains('BORRADOR');
         hijos.add(Container(
-          color: l.startsWith('**BORRADOR') ? const Color(0xFFFFF3CD) : null,
+          color: l.startsWith('**BORRADOR') ? ColoresDomi.de(context).aviso : null,
           padding: l.startsWith('**BORRADOR') ? const EdgeInsets.all(8) : EdgeInsets.zero,
           child: Text.rich(TextSpan(children: _negritas(l, pendiente && l.startsWith('**BORRADOR')
-              ? base.copyWith(color: const Color(0xFF7A5300)) : base))),
+              ? base.copyWith(color: ColoresDomi.de(context).sobreAviso) : base))),
         ));
       }
     }
@@ -346,7 +347,7 @@ class _AceptarContratoPageState extends State<AceptarContratoPage> {
           return Column(children: [
             Container(
               width: double.infinity,
-              color: const Color(0xFFE3F4EA),
+              color: ColoresDomi.de(context).suave,
               padding: const EdgeInsets.all(12),
               child: Text(_llegoAlFinal
                   ? 'Ya llegaste al final. Si estás de acuerdo, marca la casilla y firma.'
@@ -374,8 +375,8 @@ class _AceptarContratoPageState extends State<AceptarContratoPage> {
                   icon: const Icon(Icons.draw),
                   label: const Text('Acepto y firmo'),
                 )),
-                if (!c.integro) const Text('El texto no coincide con el guardado. Avisa a Domi.',
-                    style: TextStyle(color: Colors.red)),
+                if (!c.integro) Text('El texto no coincide con el guardado. Avisa a Domi.',
+                    style: TextStyle(color: ColoresDomi.de(context).peligro)),
               ]),
             )),
           ]);
@@ -409,7 +410,7 @@ class MiContratoPage extends StatelessWidget {
           final a = acs.isEmpty ? null : acs.first;
           return ListView(padding: const EdgeInsets.all(18), children: [
             Card(
-              color: a == null ? const Color(0xFFFFF3CD) : const Color(0xFFE3F4EA),
+              color: a == null ? ColoresDomi.de(context).aviso : ColoresDomi.de(context).suave,
               child: Padding(padding: const EdgeInsets.all(14), child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(a == null ? 'Aún no ha firmado el contrato' : '✓ Firmado electrónicamente',
@@ -418,7 +419,7 @@ class MiContratoPage extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text('Versión ${a.version} · ${fechaCorta(enColombia(a.aceptadoEn))} a las ${horaColombia(a.aceptadoEn)}'),
                   if (a.dispositivo != null) Text('Desde: ${a.dispositivo}${a.ip == null || a.ip!.isEmpty ? '' : ' · IP ${a.ip}'}'),
-                  Text('Huella: ${a.huella.length > 16 ? '${a.huella.substring(0, 16)}…' : a.huella}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                  Text('Huella: ${a.huella.length > 16 ? '${a.huella.substring(0, 16)}…' : a.huella}', style: TextStyle(fontSize: 12, color: ColoresDomi.de(context).tenue)),
                 ],
                 const SizedBox(height: 10),
                 FilledButton.icon(

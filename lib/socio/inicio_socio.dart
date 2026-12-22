@@ -8,8 +8,8 @@ import '../contrato/contrato.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/tarifa.dart';
-import '../negocio/mapa.dart';
 import 'mapa_socio.dart';
+import '../tema.dart';
 
 /// Pantalla del socio: pedidos disponibles o el pedido que lleva.
 class InicioSocioPage extends StatelessWidget {
@@ -91,7 +91,7 @@ class _Disponibles extends StatelessWidget {
                         child: MapaSocio(pedido: p, interactivo: false))),
                     const SizedBox(height: 10),
                     Text(pesos(p.tarifa), style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(color: verdeDomi)),
+                        ?.copyWith(color: ColoresDomi.de(context).resalte, fontWeight: FontWeight.w900)),
                     Text('${(p.metrosRuta / 1000).toStringAsFixed(1)} km'),
                     const SizedBox(height: 8),
                     Text('Recoge: ${p.recogidaDireccion}'),

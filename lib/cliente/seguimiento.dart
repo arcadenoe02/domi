@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import '../config.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../negocio/mapa.dart';
@@ -66,7 +67,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
     final t = Theme.of(context).textTheme;
     final s = _s;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tu domicilio Domi'), backgroundColor: verdeDomi, foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('Tu domicilio Domi'), backgroundColor: temaNuevoActivo ? null : verdeDomi, foregroundColor: temaNuevoActivo ? null : Colors.white),
       body: !_cargado
           ? const Center(child: CircularProgressIndicator())
           : s == null
@@ -97,7 +98,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                                 child: const Icon(Icons.home, color: Colors.redAccent, size: 36)),
                             if (s.socio != null)
                               Marker(point: s.socio!, width: 44, height: 44,
-                                  child: const Icon(Icons.electric_scooter, color: verdeDomi, size: 40)),
+                                  child: Icon(Icons.electric_scooter, color: verdeDomi, size: 40)),
                           ]),
                           SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),
                         ],

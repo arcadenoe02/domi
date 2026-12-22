@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../tema.dart';
+import '../config.dart';
 import '../admin/panel.dart';
 import '../contrato/contrato.dart';
 import '../cliente/seguimiento.dart';
@@ -49,8 +51,7 @@ class _DemoPageState extends State<DemoPage> {
           () => _abrir(_ElegirPedidoCliente(_almacen))),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Domi · Demostración'), backgroundColor: verdeDomi,
-          foregroundColor: Colors.white),
+      appBar: AppBar(title: const Text('Domi · Demostración')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
@@ -75,8 +76,9 @@ class _DemoPageState extends State<DemoPage> {
                         child: Padding(
                           padding: const EdgeInsets.all(18),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            CircleAvatar(backgroundColor: verdeDomi.withValues(alpha: 0.12),
-                                child: Icon(icono, color: verdeDomi)),
+                            CircleAvatar(radius: 24,
+                                backgroundColor: temaNuevoActivo ? Paleta.matcha : verdeDomi.withValues(alpha: 0.12),
+                                child: Icon(icono, color: temaNuevoActivo ? Paleta.nogal : verdeDomi)),
                             const SizedBox(height: 12),
                             Text(titulo, style: t.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                             const SizedBox(height: 4),
@@ -110,7 +112,7 @@ class _ConBanda extends StatelessWidget {
   const _ConBanda({required this.child});
   @override
   Widget build(BuildContext context) => Banner(
-        message: 'DEMO', location: BannerLocation.topEnd, color: Colors.orange,
+        message: 'DEMO', location: BannerLocation.topEnd, color: Paleta.peonia,
         child: child,
       );
 }

@@ -20,3 +20,6 @@ String origenWeb() {
   final b = Uri.base;
   return (b.scheme == 'http' || b.scheme == 'https') ? b.origin : 'https://domi-7d0eb.web.app';
 }
+
+/// El diseño nuevo se ve primero en la demo.
+bool get temaNuevoActivo => demoForzado;
