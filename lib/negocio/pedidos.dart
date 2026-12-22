@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../comun/cuenta.dart';
+import '../comun/whatsapp.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/hora.dart';
@@ -42,13 +43,15 @@ class _PedidosNegocioPageState extends State<PedidosNegocioPage> {
             stream: _pedidos,
             builder: (context, s) {
               final lista = s.data ?? const <Pedido>[];
-              if (lista.isEmpty) {
-                return const Center(child: Text('Aún no tienes domicilios.\nToca "Nuevo domicilio".',
-                    textAlign: TextAlign.center));
-              }
               return ListView(
                 padding: const EdgeInsets.only(bottom: 96),
-                children: [for (final p in lista) _TarjetaPedido(p, widget.repo)],
+                children: [
+                  const TarjetaWhatsapp(),
+                  if (lista.isEmpty)
+                    const Padding(padding: EdgeInsets.all(32), child: Text(
+                        'Aún no tienes domicilios.\nToca "Nuevo domicilio".', textAlign: TextAlign.center)),
+                  for (final p in lista) _TarjetaPedido(p, widget.repo),
+                ],
               );
             },
           ),

@@ -83,8 +83,8 @@ class IngresoPageState extends State<IngresoPage> {
       return StatefulBuilder(builder: (c, set) => AlertDialog(
         title: const Text('Confirma tu correo'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Te enviamos un código de 6 dígitos a $correo. Escríbelo aquí. '
-              'Si no llega, revisa la carpeta de spam.'),
+          Text('Te enviamos un correo a $correo. Escribe aquí el código de 6 dígitos, o abre el '
+              'enlace del correo y luego toca "Entrar". Si no llega, revisa la carpeta de spam.'),
           TextField(key: const Key('codigo_correo'), controller: codigo, keyboardType: TextInputType.number,
               maxLength: 6, autofocus: true,
               decoration: InputDecoration(labelText: 'Código', errorText: error)),

@@ -37,6 +37,11 @@ abstract class RepositorioAdmin {
   Future<void> guardarRevision(String socioId, Map<String, dynamic> datos);
   /// Enlace temporal para ver una foto privada.
   Future<String?> urlDocumento(String ruta);
+  /// Número de WhatsApp de Domi que recibe los códigos.
+  Future<String> whatsappDomi();
+  Future<void> cambiarWhatsappDomi(String numero);
+  Future<List<PorConfirmar>> whatsappPorConfirmar();
+  Future<void> confirmarWhatsapp(String perfilId);
 }
 
 /// Lo que la app del socio necesita de la base de datos.
@@ -67,10 +72,12 @@ class AlmacenDemo {
         documento: '1000000', estado: 'aprobado', puntaje: 92,
         whatsappVerificado: true, documentosEnviados: true),
     const SocioAdmin(id: 'socio-demo-2', nombre: 'Carlos Nuevo', telefono: '3110000000',
-        documento: '2000000', estado: 'pendiente', puntaje: 100, documentosEnviados: true),
+        documento: '2000000', estado: 'pendiente', puntaje: 100, documentosEnviados: true,
+        codigoWhatsapp: '482913'),
   ];
   final entregadoEn = <String, DateTime>{};
   final revisiones = <String, Map<String, dynamic>>{};
+  String whatsappDomi = '';
 
   void avisar() => _cambios.add(null);
   Stream<T> observar<T>(T Function() leer) async* {
@@ -224,6 +231,27 @@ class RepositorioAdminDemo implements RepositorioAdmin {
 
   @override
   Future<String?> urlDocumento(String ruta) async => null;
+
+  @override
+  Future<String> whatsappDomi() async => _a.whatsappDomi;
+
+  @override
+  Future<void> cambiarWhatsappDomi(String numero) async => _a.whatsappDomi = numero;
+
+  @override
+  Future<List<PorConfirmar>> whatsappPorConfirmar() async => [
+        for (final s in _a.socios.where((s) => !s.whatsappVerificado))
+          PorConfirmar(id: s.id, rol: 'socio', nombre: s.nombre, telefono: s.telefono, codigo: '482913'),
+      ];
+
+  @override
+  Future<void> confirmarWhatsapp(String perfilId) async {
+    final i = _a.socios.indexWhere((s) => s.id == perfilId);
+    if (i < 0) return;
+    final s = _a.socios[i];
+    _a.socios[i] = SocioAdmin(id: s.id, nombre: s.nombre, telefono: s.telefono, documento: s.documento,
+        estado: s.estado, puntaje: s.puntaje, whatsappVerificado: true, documentosEnviados: s.documentosEnviados);
+  }
 }
 
 class RepositorioSocioDemo implements RepositorioSocio {
@@ -442,4 +470,22 @@ class RepositorioAdminSupabase implements RepositorioAdmin {
   @override
   Future<String?> urlDocumento(String ruta) =>
       _db.storage.from('documentos').createSignedUrl(ruta, 600);
+
+  @override
+  Future<String> whatsappDomi() async =>
+      (await _db.from('configuracion').select('whatsapp_domi').single())['whatsapp_domi'] as String? ?? '';
+
+  @override
+  Future<void> cambiarWhatsappDomi(String numero) =>
+      _db.from('configuracion').update({'whatsapp_domi': numero}).eq('id', true);
+
+  @override
+  Future<List<PorConfirmar>> whatsappPorConfirmar() async {
+    final f = await _db.from('whatsapp_por_confirmar').select().order('creado_en');
+    return f.map(PorConfirmar.desdeMapa).toList();
+  }
+
+  @override
+  Future<void> confirmarWhatsapp(String perfilId) =>
+      _db.rpc('admin_confirmar_whatsapp', params: {'p_perfil': perfilId});
 }

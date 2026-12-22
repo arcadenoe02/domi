@@ -37,6 +37,12 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('WhatsApp'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('recibi_socio-demo-2')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nadie pendiente'), findsOneWidget);
+
     await tester.tap(find.text('Liquidación'));
     await tester.pumpAndSettle();
     expect(find.text('Sin entregas ese día.'), findsOneWidget);

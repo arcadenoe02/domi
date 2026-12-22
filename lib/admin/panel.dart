@@ -15,7 +15,7 @@ class PanelAdminPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Domi · Administración'),
@@ -23,12 +23,13 @@ class PanelAdminPage extends StatelessWidget {
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(icon: Icon(Icons.list_alt), text: 'Pedidos'),
             Tab(icon: Icon(Icons.electric_scooter), text: 'Socios'),
+            Tab(icon: Icon(Icons.chat), text: 'WhatsApp'),
             Tab(icon: Icon(Icons.payments), text: 'Liquidación'),
             Tab(icon: Icon(Icons.settings), text: 'Ajustes'),
           ]),
         ),
         body: TabBarView(children: [
-          _Pedidos(repo), _Socios(repo), _Liquidacion(repo), _Ajustes(repo),
+          _Pedidos(repo), _Socios(repo), _Whatsapp(repo), _Liquidacion(repo), _Ajustes(repo),
         ]),
       ),
     );
@@ -128,6 +129,47 @@ class _SociosState extends State<_Socios> {
   }
 }
 
+class _Whatsapp extends StatefulWidget {
+  final RepositorioAdmin repo;
+  const _Whatsapp(this.repo);
+  @override
+  State<_Whatsapp> createState() => _WhatsappState();
+}
+
+class _WhatsappState extends State<_Whatsapp> {
+  late Future<List<PorConfirmar>> _f = widget.repo.whatsappPorConfirmar();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<PorConfirmar>>(
+      future: _f,
+      builder: (context, snap) {
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        final lista = snap.data!;
+        return ListView(padding: const EdgeInsets.all(12), children: [
+          const Text('Cuando te llegue a WhatsApp un mensaje con el código, revisa que venga del número '
+              'registrado y toca "Recibí el código".'),
+          const SizedBox(height: 8),
+          if (lista.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Nadie pendiente por confirmar.')),
+          for (final p in lista)
+            Card(child: ListTile(
+              title: Text('${p.nombre} · ${p.rol}'),
+              subtitle: Text('Número ${p.telefono} · código esperado ${p.codigo}'),
+              trailing: FilledButton(
+                key: Key('recibi_${p.id}'),
+                onPressed: () async {
+                  await widget.repo.confirmarWhatsapp(p.id);
+                  setState(() { _f = widget.repo.whatsappPorConfirmar(); });
+                },
+                child: const Text('Recibí el código'),
+              ),
+            )),
+        ]);
+      },
+    );
+  }
+}
+
 class _Liquidacion extends StatefulWidget {
   final RepositorioAdmin repo;
   const _Liquidacion(this.repo);
@@ -202,16 +244,40 @@ class _Ajustes extends StatefulWidget {
 
 class _AjustesState extends State<_Ajustes> {
   bool? _pruebas;
+  final _numero = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     widget.repo.modoPruebas().then((v) { if (mounted) setState(() => _pruebas = v); });
+    widget.repo.whatsappDomi().then((v) { if (mounted) _numero.text = v; });
   }
 
   @override
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.all(12), children: [
+      TextField(
+        key: const Key('whatsapp_domi'),
+        controller: _numero,
+        keyboardType: TextInputType.phone,
+        decoration: const InputDecoration(
+          labelText: 'WhatsApp de Domi (recibe los códigos de verificación)',
+          hintText: 'Ej.: 3001234567',
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: () async {
+            await widget.repo.cambiarWhatsappDomi(_numero.text.trim());
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Número guardado.')));
+            }
+          },
+          child: const Text('Guardar número'),
+        ),
+      ),
+      const Divider(),
       SwitchListTile(
         title: const Text('Modo pruebas (pago simulado)'),
         subtitle: const Text('Permite a los negocios marcar pedidos como pagados sin cobro real. '

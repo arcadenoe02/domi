@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../comun/cuenta.dart';
+import '../comun/whatsapp.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 
@@ -19,6 +20,7 @@ class _DetalleSocioPageState extends State<DetalleSocioPage> {
   final _notas = TextEditingController();
   bool _cargado = false;
   late String _estado = widget.socio.estado;
+  late bool _waOk = widget.socio.whatsappVerificado;
 
   @override
   void initState() {
@@ -76,13 +78,24 @@ class _DetalleSocioPageState extends State<DetalleSocioPage> {
         children: [
           Wrap(spacing: 8, runSpacing: 8, children: [
             Chip(label: Text('Estado: $_estado')),
-            Chip(avatar: Icon(s.whatsappVerificado ? Icons.check : Icons.close, size: 18),
-                label: Text(s.whatsappVerificado ? 'WhatsApp confirmado' : 'WhatsApp sin confirmar')),
+            Chip(avatar: Icon(_waOk ? Icons.check : Icons.close, size: 18),
+                label: Text(_waOk ? 'WhatsApp confirmado' : 'WhatsApp sin confirmar')),
           ]),
           const SizedBox(height: 8),
           Text('Cédula ${s.documento} · Cel ${s.telefono}'),
+          if (!_waOk && s.codigoWhatsapp != null)
+            Row(children: [
+              Expanded(child: Text('Código de WhatsApp esperado: ${s.codigoWhatsapp}')),
+              TextButton(
+                onPressed: () async {
+                  await widget.repo.confirmarWhatsapp(s.id);
+                  setState(() => _waOk = true);
+                },
+                child: const Text('Recibí el código'),
+              ),
+            ]),
           TextButton.icon(
-            onPressed: () => launchUrl(Uri.parse('https://wa.me/57${s.telefono.replaceAll(RegExp(r'\D'), '')}')),
+            onPressed: () => launchUrl(Uri.parse('https://wa.me/${numeroWa(s.telefono)}')),
             icon: const Icon(Icons.chat), label: const Text('Escribirle por WhatsApp'),
           ),
           const Divider(),

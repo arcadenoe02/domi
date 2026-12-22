@@ -1,77 +1,82 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../config.dart';
 import 'cuenta.dart';
 
-/// Confirmar el WhatsApp: Domi envía un código de 6 dígitos y el usuario lo escribe.
-class ConfirmarWhatsappPage extends StatefulWidget {
-  const ConfirmarWhatsappPage({super.key});
-  @override
-  State<ConfirmarWhatsappPage> createState() => _ConfirmarWhatsappPageState();
+/// Número en formato wa.me (Colombia: 57 + 10 dígitos).
+String numeroWa(String telefono) {
+  final d = telefono.replaceAll(RegExp(r'\D'), '');
+  return d.length == 10 ? '57$d' : d;
 }
 
-class _ConfirmarWhatsappPageState extends State<ConfirmarWhatsappPage> {
-  final _codigo = TextEditingController();
-  bool _enviado = false;
-  bool _ocupado = false;
+/// Confirmar WhatsApp como en habita: el usuario envía su código al WhatsApp de Domi
+/// desde su celular y administración, al recibirlo, toca "Recibí el código".
+class TarjetaWhatsapp extends StatefulWidget {
+  const TarjetaWhatsapp({super.key});
+  @override
+  State<TarjetaWhatsapp> createState() => _TarjetaWhatsappState();
+}
 
-  void _aviso(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+class _TarjetaWhatsappState extends State<TarjetaWhatsapp> {
+  late Future<(Map<String, dynamic>?, String?)> _f = _cargar();
 
-  Future<void> _enviar() async {
-    setState(() => _ocupado = true);
-    try {
-      await Supabase.instance.client.functions.invoke('enviar-codigo-whatsapp');
-      setState(() => _enviado = true);
-      _aviso('Te enviamos el código por WhatsApp.');
-    } on FunctionException catch (e) {
-      final d = e.details;
-      _aviso(d is Map && d['error'] != null ? '${d['error']}' : 'No pudimos enviar el código todavía.');
-    } catch (_) {
-      _aviso('No pudimos enviar el código todavía.');
-    } finally {
-      if (mounted) setState(() => _ocupado = false);
-    }
-  }
-
-  Future<void> _verificar() async {
-    setState(() => _ocupado = true);
-    try {
-      final ok = await Supabase.instance.client
-          .rpc('verificar_codigo_whatsapp', params: {'p_codigo': _codigo.text.trim()}) as bool;
-      if (!mounted) return;
-      if (ok) {
-        _aviso('¡WhatsApp confirmado!');
-        Navigator.of(context).pop(true);
-      } else {
-        _aviso('Código incorrecto.');
-      }
-    } on PostgrestException catch (e) {
-      _aviso(e.message);
-    } finally {
-      if (mounted) setState(() => _ocupado = false);
-    }
+  Future<(Map<String, dynamic>?, String?)> _cargar() async {
+    if (modoDemo) return (null, null);
+    final db = Supabase.instance.client;
+    final perfil = await db.from('perfiles')
+        .select('nombre, telefono, telefono_verificado, codigo_whatsapp')
+        .eq('id', db.auth.currentUser!.id).maybeSingle();
+    final conf = await db.from('configuracion').select('whatsapp_domi').maybeSingle();
+    return (perfil, conf?['whatsapp_domi'] as String?);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Confirma tu WhatsApp'), actions: const [AccionesCuenta()]),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
-            const Text('Te enviaremos un código de 6 dígitos al WhatsApp que registraste.'),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _ocupado ? null : _enviar,
-                child: Text(_enviado ? 'Enviar otro código' : 'Enviarme el código')),
-            if (_enviado) ...[
-              const SizedBox(height: 16),
-              TextField(controller: _codigo, keyboardType: TextInputType.number, maxLength: 6,
-                  decoration: const InputDecoration(labelText: 'Código de 6 dígitos')),
-              FilledButton(onPressed: _ocupado ? null : _verificar, child: const Text('Confirmar')),
-            ],
-          ]),
-        ),
-      ),
+    return FutureBuilder(
+      future: _f,
+      builder: (context, s) {
+        final (perfil, numeroDomi) = s.data ?? (null, null);
+        if (perfil == null || perfil['telefono_verificado'] == true) return const SizedBox.shrink();
+        final codigo = perfil['codigo_whatsapp'] as String? ?? '';
+        final msg = 'Hola, soy ${perfil['nombre']}. Mi código de verificación de Domi es $codigo';
+        return Card(
+          color: Colors.amber.shade50,
+          margin: const EdgeInsets.all(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Confirma tu WhatsApp', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const SizedBox(height: 4),
+              Text('Envía tu código $codigo al WhatsApp de Domi desde tu número '
+                  '${perfil['telefono']}. Cuando lo recibamos, quedará confirmado.'),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton.icon(
+                  key: const Key('enviar_wa'),
+                  onPressed: numeroDomi == null || numeroDomi.isEmpty ? null : () => launchUrl(
+                      Uri.parse('https://wa.me/${numeroWa(numeroDomi)}?text=${Uri.encodeComponent(msg)}'),
+                      mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.chat),
+                  label: Text(numeroDomi == null || numeroDomi.isEmpty
+                      ? 'Domi aún no configura su WhatsApp' : 'Enviar código por WhatsApp'),
+                ),
+                TextButton(onPressed: () => setState(() => _f = _cargar()), child: const Text('Ya lo envié, revisar')),
+              ]),
+            ]),
+          ),
+        );
+      },
     );
   }
+}
+
+/// Página con la tarjeta, para abrir desde otras pantallas.
+class ConfirmarWhatsappPage extends StatelessWidget {
+  const ConfirmarWhatsappPage({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Confirma tu WhatsApp'), actions: const [AccionesCuenta()]),
+        body: ListView(children: const [TarjetaWhatsapp()]),
+      );
 }

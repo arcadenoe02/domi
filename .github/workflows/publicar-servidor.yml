@@ -54,11 +54,14 @@ jobs:
 
       - name: Publicar funciones del servidor
         if: steps.llaves.outputs.listo == 'si'
-        run: supabase functions deploy --remote="$PROYECTO" --use-api --yes
+        run: supabase functions deploy --remote="$PROYECTO" --use-api --prune --yes
 
       # Correo de confirmación con código de 6 dígitos (como en habita). Solo cambia estos dos campos.
+      # Supabase solo permite cambiar la plantilla con un servicio de correo propio (SMTP).
+      # Mientras no exista, este paso avisa y no detiene lo demás.
       - name: Publicar plantilla del correo de confirmación
         if: steps.llaves.outputs.listo == 'si'
+        continue-on-error: true
         run: |
           jq -n --rawfile html supabase/plantillas/confirmacion.html \
             '{mailer_subjects_confirmation: "Tu código de Domi", mailer_templates_confirmation_content: $html}' > /tmp/plantilla.json

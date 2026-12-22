@@ -138,7 +138,8 @@ class SocioAdmin {
   final double puntaje;
   final bool whatsappVerificado;
   final bool documentosEnviados;
-  const SocioAdmin({required this.id, required this.nombre, required this.telefono,
+  final String? codigoWhatsapp;
+  const SocioAdmin({this.codigoWhatsapp, required this.id, required this.nombre, required this.telefono,
       required this.documento, required this.estado, required this.puntaje,
       this.whatsappVerificado = false, this.documentosEnviados = false});
   factory SocioAdmin.desdeMapa(Map<String, dynamic> m) => SocioAdmin(
@@ -150,6 +151,7 @@ class SocioAdmin {
         puntaje: (m['puntaje'] as num).toDouble(),
         whatsappVerificado: m['telefono_verificado'] as bool? ?? false,
         documentosEnviados: m['documentos_enviados'] as bool? ?? false,
+        codigoWhatsapp: m['codigo_whatsapp'] as String?,
       );
 }
 
@@ -187,3 +189,13 @@ const chequeosSocio = {
   'chk_entrevista': 'Hice entrevista en persona',
   'chk_contrato': 'Firmó el contrato de comodato de la patineta',
 };
+
+/// Cuenta con WhatsApp por confirmar (vista de administración).
+class PorConfirmar {
+  final String id, rol, nombre, telefono, codigo;
+  const PorConfirmar({required this.id, required this.rol, required this.nombre,
+      required this.telefono, required this.codigo});
+  factory PorConfirmar.desdeMapa(Map<String, dynamic> m) => PorConfirmar(
+        id: m['id'] as String, rol: m['rol'] as String, nombre: m['nombre'] as String,
+        telefono: m['telefono'] as String, codigo: m['codigo_whatsapp'] as String? ?? '');
+}
