@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 import '../config.dart';
+import '../logica/hora.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/tarifa.dart';
@@ -29,7 +30,11 @@ void sembrarDemo(AlmacenDemo a) {
     'Diana Moreno', 'Camilo Vargas', 'Sandra López', 'Felipe Rojas', 'Natalia Cruz', 'Óscar Peña',
     'Laura Beltrán', 'Edwin Suárez', 'Yuliana Ortiz', 'Mauricio León', 'Carolina Ríos'];
   var n = 0;
+  // Que todo quede dentro del día de hoy en Colombia, aunque se abra la demo poco después de medianoche.
+  final minutosHoy = enColombia(ahora).hour * 60 + enColombia(ahora).minute;
+  final escala = minutosHoy >= 300 ? 1.0 : (minutosHoy * 0.9 / 300).clamp(0.01, 1.0);
   Pedido nuevo({required EstadoPedido estado, String? socio, required bool pagado, required Duration hace}) {
+    hace = Duration(seconds: (hace.inSeconds * escala).round());
     n++;
     final (dir, punto) = destinos[n % destinos.length];
     final metros = 500 + (n * 373) % 2600;
@@ -43,7 +48,7 @@ void sembrarDemo(AlmacenDemo a) {
     );
     a.pedidos.add(p);
     a.codigos[p.id] = (1000 + (n * 7919) % 9000).toString();
-    if (estado == EstadoPedido.entregado) a.entregadoEn[p.id] = ahora.subtract(hace - const Duration(minutes: 18));
+    if (estado == EstadoPedido.entregado) a.entregadoEn[p.id] = ahora.subtract(hace * 0.6);
     return p;
   }
 
