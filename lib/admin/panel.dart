@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
+import '../logica/hora.dart';
 import '../logica/tarifa.dart';
 import '../negocio/mapa.dart';
 
@@ -41,9 +42,8 @@ class _Pedidos extends StatelessWidget {
       stream: repo.todosLosPedidos(),
       builder: (context, s) {
         final lista = (s.data ?? const <Pedido>[]).reversed.toList();
-        final hoy = DateTime.now();
-        final deHoy = lista.where((p) =>
-            p.creadoEn.year == hoy.year && p.creadoEn.month == hoy.month && p.creadoEn.day == hoy.day);
+        final ahora = DateTime.now();
+        final deHoy = lista.where((p) => mismoDiaColombia(p.creadoEn, ahora));
         final activos = lista.where((p) =>
             p.estado != EstadoPedido.entregado && p.estado != EstadoPedido.cancelado).length;
         return ListView(padding: const EdgeInsets.all(12), children: [
@@ -62,7 +62,7 @@ class _Pedidos extends StatelessWidget {
                   color: p.estado == EstadoPedido.entregado ? verdeDomi : Colors.orange),
               title: Text('${pesos(p.tarifa)} · ${p.recogidaDireccion} → ${p.destinoDireccion}'),
               subtitle: Text('${p.pagado ? textoEstado(p.estado) : 'Sin pagar'} · '
-                  '${TimeOfDay.fromDateTime(p.creadoEn).format(context)}'),
+                  '${horaColombia(p.creadoEn)}'),
             )),
         ]);
       },
@@ -137,7 +137,7 @@ class _Liquidacion extends StatefulWidget {
 }
 
 class _LiquidacionState extends State<_Liquidacion> {
-  DateTime _fecha = DateTime.now();
+  DateTime _fecha = hoyColombia();
   late Future<(List<Liquidacion>, List<SocioAdmin>)> _f = _cargar();
 
   Future<(List<Liquidacion>, List<SocioAdmin>)> _cargar() async =>
@@ -147,12 +147,12 @@ class _LiquidacionState extends State<_Liquidacion> {
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.all(12), children: [
       Row(children: [
-        Text('Día: ${_fecha.day}/${_fecha.month}/${_fecha.year}'),
+        Text('Día: ${fechaCorta(_fecha)}'),
         const SizedBox(width: 12),
         OutlinedButton(
           onPressed: () async {
             final f = await showDatePicker(context: context, initialDate: _fecha,
-                firstDate: DateTime(2026), lastDate: DateTime.now());
+                firstDate: DateTime(2026), lastDate: hoyColombia());
             if (f != null) setState(() { _fecha = f; _f = _cargar(); });
           },
           child: const Text('Cambiar día'),

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
+import '../logica/hora.dart';
 import '../logica/tarifa.dart';
 import 'modelos.dart';
 
@@ -162,12 +163,12 @@ class RepositorioAdminDemo implements RepositorioAdmin {
 
   @override
   Future<List<Liquidacion>> liquidaciones(DateTime fecha) async {
-    final dia = DateTime(fecha.year, fecha.month, fecha.day);
+    final dia = DateTime(fecha.year, fecha.month, fecha.day); // fecha ya es un día de Colombia
     final res = <Liquidacion>[];
     for (final s in _a.socios) {
       final suyos = _a.pedidos.where((p) {
         final e = _a.entregadoEn[p.id];
-        return p.socioId == s.id && e != null && DateTime(e.year, e.month, e.day) == dia;
+        return p.socioId == s.id && e != null && diaColombia(e) == dia;
       }).toList();
       if (suyos.isEmpty) continue;
       final total = suyos.fold<int>(0, (t, p) => t + p.tarifa);

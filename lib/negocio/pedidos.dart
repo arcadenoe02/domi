@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
+import '../logica/hora.dart';
 import '../logica/tarifa.dart';
 import 'mapa.dart';
 import 'nuevo_pedido.dart';
@@ -74,7 +75,7 @@ class _TarjetaPedido extends StatelessWidget {
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${p.metrosRuta} m · creado ${TimeOfDay.fromDateTime(p.creadoEn).format(context)}'),
+          Text('${p.metrosRuta} m · creado ${horaColombia(p.creadoEn)}'),
           if (!p.pagado) ...[
             const SizedBox(height: 8),
             const Text('Los socios verán este domicilio cuando esté pagado.'),

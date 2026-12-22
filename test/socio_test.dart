@@ -6,6 +6,7 @@ import 'package:domi/datos/modelos.dart';
 import 'package:domi/datos/repositorio.dart';
 import 'package:domi/socio/inicio_socio.dart';
 import 'package:domi/cliente/seguimiento.dart';
+import 'package:domi/logica/hora.dart';
 
 NuevoPedido _pedido() => const NuevoPedido(
       recogida: Lugar('Tienda', centroSanJose),
@@ -76,7 +77,7 @@ void main() {
     expect(minutosLlegada(seg), greaterThan(0));
     await socio.marcarRecogido(p.id);
     await socio.cerrar(p.id, (await negocio.codigoCierre(p.id))!);
-    final liq = await RepositorioAdminDemo(almacen).liquidaciones(DateTime.now());
+    final liq = await RepositorioAdminDemo(almacen).liquidaciones(hoyColombia());
     expect(liq.single.pedidos, 1);
     expect(liq.single.porcentajeSocio, 50);
     expect(liq.single.pagoSocio, 2250);
