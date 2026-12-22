@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import '../config.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../carne/carne.dart';
 import '../contrato/contrato.dart';
@@ -192,7 +194,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
         ? ((const Distance().as(LengthUnit.Meter, posicionSocio.value ?? pedido.recogida, destino!) * 1.3) / 250).ceil() + 1
         : (pedido.metrosRuta / 250).ceil() + 2);
 
-    return ListView(padding: const EdgeInsets.fromLTRB(22, 14, 22, 30), children: [
+    final bloques = <Widget>[
       // ---- Tarjeta grande ----
       Relieve(key: _llaves[0], radio: 44, padding: const EdgeInsets.fromLTRB(22, 18, 18, 20), child: Column(children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -233,11 +235,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
               debajo: pedido == null ? 'sin pedido' : enCurso ? (recogido ? 'al cliente' : 'al negocio') : 'de recorrido'),
           const SizedBox(width: 16),
           Expanded(child: Column(children: [
-            if (enCurso)
-              Container(height: 136, decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), boxShadow: Sv.relieve(7)),
-                  clipBehavior: Clip.antiAlias, child: MapaSocio(pedido: actual, interactivo: false))
-            else
-              TarjetaLiquida(tam: 136, child: pedido == null ? null : Padding(
+            TarjetaLiquida(tam: 136, child: pedido == null ? null : Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Align(alignment: Alignment.topRight, child: Container(width: 26, height: 26,
@@ -335,7 +333,53 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
           ]))),
         ])),
       ])),
-    ]);
+    ];
+    final mapa = _mapaFondo(pedido);
+    return LayoutBuilder(builder: (context, c) {
+      // Computador: pantalla dividida, mapa a la izquierda a todo el alto.
+      if (c.maxWidth >= 900) {
+        return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(22, 22, 4, 22), child: Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(44), boxShadow: Sv.relieve(10)),
+              clipBehavior: Clip.antiAlias, child: mapa))),
+          SizedBox(width: 480, child: ListView(padding: const EdgeInsets.fromLTRB(22, 14, 26, 30), children: bloques)),
+        ]);
+      }
+      // Celular: mapa a pantalla completa y el panel encima, deslizable.
+      return Stack(children: [
+        Positioned.fill(child: mapa),
+        DraggableScrollableSheet(
+          initialChildSize: 0.62, minChildSize: 0.2, maxChildSize: 0.97, snap: true, snapSizes: const [0.2, 0.62, 0.97],
+          builder: (context, ctl) => Container(
+            decoration: BoxDecoration(color: Sv.fondo, borderRadius: const BorderRadius.vertical(top: Radius.circular(40)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 24, offset: const Offset(0, -4))]),
+            clipBehavior: Clip.antiAlias,
+            child: ListView(controller: ctl, padding: const EdgeInsets.fromLTRB(22, 10, 22, 30), children: [
+              Center(child: Container(width: 52, height: 6, margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(color: Sv.sombra, borderRadius: BorderRadius.circular(3)))),
+              ...bloques,
+            ]),
+          ),
+        ),
+      ]);
+    });
+  }
+
+  /// Mapa de fondo: el pedido en curso o el que se está mirando; si no hay, la posición del socio.
+  Widget _mapaFondo(Pedido? p) {
+    if (p != null) return MapaSocio(key: ValueKey('mapa-${p.id}-${p.estado}'), pedido: p);
+    return ValueListenableBuilder<LatLng?>(
+      valueListenable: posicionSocio,
+      builder: (_, yo, _) => FlutterMap(
+        options: MapOptions(initialCenter: yo ?? centroSanJose, initialZoom: 15),
+        children: [
+          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'co.domi.domi'),
+          if (yo != null) MarkerLayer(markers: [Marker(point: yo, width: 26, height: 26, child: Container(
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Paleta.azulGps, border: Border.all(color: Colors.white, width: 3))))]),
+          SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),
+        ],
+      ),
+    );
   }
 
   Widget _circuloLinea(String t) => Container(width: 40, height: 40, alignment: Alignment.center,
