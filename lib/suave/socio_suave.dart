@@ -297,6 +297,9 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
         ]),
       ])),
       const SizedBox(height: 26),
+      // ---- Niveles y metas del día ----
+      _Niveles(entregas: n, totalTarifas: hoy.fold(0, (a, p) => a + p.tarifa)),
+      const SizedBox(height: 26),
       // ---- Fila de piezas ----
       SizedBox(height: 300, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(child: Relieve(key: _llaves[2], radio: 40, padding: const EdgeInsets.fromLTRB(8, 16, 8, 16), child: Column(children: [
@@ -475,4 +478,74 @@ class _Gota extends CustomPainter {
 
   @override
   bool shouldRepaint(_Gota o) => o.t != t || o.destinos != destinos;
+}
+
+
+/// Niveles de comisión del día: dónde está el socio, cuál es la próxima meta y cuánto gana al llegar.
+class _Niveles extends StatelessWidget {
+  final int entregas, totalTarifas;
+  const _Niveles({required this.entregas, required this.totalTarifas});
+
+  static const niveles = [(1, 50), (10, 55), (15, 60), (20, 65), (25, 70)];
+
+  @override
+  Widget build(BuildContext context) {
+    final n = entregas;
+    final actual = niveles.lastIndexWhere((l) => n >= l.$1).clamp(0, niveles.length - 1);
+    final prox = actual + 1 < niveles.length ? niveles[actual + 1] : null;
+    final pct = niveles[actual].$2;
+    final faltan = prox == null ? 0 : prox.$1 - n;
+    final extra = prox == null ? 0 : (totalTarifas * (prox.$2 - pct) / 100).round();
+    return Relieve(radio: 40, padding: const EdgeInsets.fromLTRB(18, 18, 18, 18), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Tu nivel de hoy', style: Sv.t(13, color: Sv.tenue)),
+          Text(n == 0 ? 'Aún sin entregas' : 'Nivel ${actual + 1} · ganas el $pct %', style: Sv.t(22, peso: 600, espacio: -0.3)),
+        ])),
+        Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: Sv.hundidoFondo, borderRadius: BorderRadius.circular(20)),
+            child: Text('$n hoy', style: Sv.t(13, peso: 700))),
+      ]),
+      const SizedBox(height: 16),
+      // Escalera de niveles
+      Row(children: [
+        for (var i = 0; i < niveles.length; i++) ...[
+          if (i > 0) Expanded(child: Container(height: 4, margin: const EdgeInsets.only(bottom: 22),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(2),
+                  color: n >= niveles[i].$1 ? Sv.naranja : Sv.sombra.withValues(alpha: 0.5)))),
+          Column(children: [
+            n >= niveles[i].$1
+                ? Container(width: i == actual ? 50 : 40, height: i == actual ? 50 : 40, alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: Sv.naranja,
+                        boxShadow: i == actual ? [BoxShadow(color: Sv.naranja.withValues(alpha: 0.5), blurRadius: 14, offset: const Offset(0, 4))] : null),
+                    child: Text('${niveles[i].$2}', style: Sv.t(i == actual ? 16 : 13, peso: 800)))
+                : Hundido(ancho: 40, alto: 40, radio: 20, profundidad: 3, child: Center(
+                    child: Text('${niveles[i].$2}', style: Sv.t(13, peso: 700, color: Sv.tenue)))),
+            const SizedBox(height: 6),
+            Text(i == niveles.length - 1 ? '25+' : '${niveles[i].$1}', style: Sv.t(12, peso: 600, color: Sv.tenue)),
+          ]),
+        ],
+      ]),
+      const SizedBox(height: 4),
+      Text('% que ganas · pedidos del día', style: Sv.t(11, color: Sv.tenue)),
+      const SizedBox(height: 14),
+      Hundido(radio: 26, padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: Row(children: [
+        Container(width: 40, height: 40, decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.oscuro),
+            child: const Icon(Icons.flag_rounded, color: Sv.naranja, size: 20)),
+        const SizedBox(width: 12),
+        Expanded(child: prox == null
+            ? Text('¡Nivel máximo! Ganas el 70 % de todo el día (con Puntaje 80 o más).', style: Sv.t(14, peso: 500))
+            : RichText(text: TextSpan(style: Sv.t(14), children: [
+                TextSpan(text: 'Próxima meta: ${prox.$1} pedidos. ', style: Sv.t(14, peso: 700)),
+                TextSpan(text: 'Te ${faltan == 1 ? 'falta 1' : 'faltan $faltan'} para el ${prox.$2} %'),
+                if (extra > 0) TextSpan(text: ' y ganas ${pesos(extra)} más por lo que ya hiciste hoy'),
+                TextSpan(text: prox.$1 == 25 ? ' (requiere Puntaje 80+).' : '.'),
+              ]))),
+      ])),
+      const SizedBox(height: 10),
+      Text('Al subir de nivel, el nuevo % se aplica a TODOS tus pedidos del día. '
+          'Con 12 pedidos completas el día para tu racha.', style: Sv.t(12, color: Sv.tenue)),
+    ]));
+  }
 }
