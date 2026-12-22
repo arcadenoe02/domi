@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../suave/estilo_suave.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../datos/modelos.dart';
@@ -31,6 +32,7 @@ class ImagenMensajeCliente extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = temaNuevoActivo;
+    if (n) return _suave();
     final sobreCab = n ? Paleta.nogal : Colors.white;
     final texto = n ? Paleta.crema : Colors.black87;
     return DefaultTextStyle.merge(style: TextStyle(color: texto), child: Container(
@@ -87,6 +89,55 @@ class ImagenMensajeCliente extends StatelessWidget {
       ]),
     ));
   }
+}
+
+extension on ImagenMensajeCliente {
+  /// Imagen con el estilo suave: fondo gris verdoso, pieza en relieve y el código en naranja.
+  Widget _suave() => Container(
+        width: 360,
+        color: Sv.fondo,
+        padding: const EdgeInsets.all(22),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+          decoration: BoxDecoration(color: Sv.fondo, borderRadius: BorderRadius.circular(40), boxShadow: Sv.relieve(8)),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 40, height: 40, decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.naranja),
+                  child: const Icon(Icons.electric_scooter_rounded, color: Sv.texto, size: 22)),
+              const SizedBox(width: 10),
+              Text('Domi', style: Sv.t(24, peso: 600, espacio: -0.5)),
+            ]),
+            const SizedBox(height: 18),
+            Text(tituloMensaje(pedido), style: Sv.t(28, peso: 500, alto: 1.1, espacio: -0.5)),
+            Text('Para ${pedido.destinatarioNombre}', style: Sv.t(15, color: Sv.tenue)),
+            const SizedBox(height: 18),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+              decoration: BoxDecoration(color: Sv.oscuro, borderRadius: BorderRadius.circular(30)),
+              child: Column(children: [
+                Text('TU CÓDIGO DE ENTREGA', style: Sv.t(12, peso: 700, espacio: 1.5, color: Colors.white70)),
+                const SizedBox(height: 6),
+                Text(codigo, key: const Key('codigo_imagen'), style: Sv.t(52, peso: 800, espacio: 14, color: Sv.naranja)),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            Text('Dáselo al socio solo cuando recibas tu pedido.', style: Sv.t(16, peso: 600)),
+            const SizedBox(height: 12),
+            Row(children: [
+              const Icon(Icons.place_rounded, color: Sv.texto, size: 20),
+              const SizedBox(width: 6),
+              Expanded(child: Text(pedido.destinoDireccion, style: Sv.t(14))),
+            ]),
+            const SizedBox(height: 6),
+            Row(children: [
+              const Icon(Icons.map_rounded, color: Sv.texto, size: 20),
+              const SizedBox(width: 6),
+              Expanded(child: Text('Sigue tu domicilio con el enlace del mensaje.', style: Sv.t(14))),
+            ]),
+          ]),
+        ),
+      );
 }
 
 /// Vista previa con los botones para enviarlo por WhatsApp.

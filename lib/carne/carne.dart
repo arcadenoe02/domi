@@ -1,6 +1,7 @@
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../suave/estilo_suave.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../tema.dart';
@@ -172,6 +173,7 @@ class TarjetaCarne extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = carne;
     final n = temaNuevoActivo;
+    if (n) return _suave(c);
     final sobreCab = n ? Paleta.nogal : Colors.white;
     final sobreCabTenue = n ? Paleta.nogal.withValues(alpha: 0.72) : Colors.white70;
     final tenue = n ? Paleta.cremaTenue : Colors.black54;
@@ -237,6 +239,49 @@ class TarjetaCarne extends StatelessWidget {
     );
   }
 }
+
+/// Carné con el estilo suave: pieza en relieve, foto hundida, estado en naranja y QR sobre blanco.
+Widget _suave(Carne c) => Container(
+      width: 340,
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+      decoration: BoxDecoration(color: Sv.fondo, borderRadius: BorderRadius.circular(44), boxShadow: Sv.relieve(10)),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Container(width: 40, height: 40, decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.naranja),
+              child: const Icon(Icons.electric_scooter_rounded, color: Sv.texto, size: 22)),
+          const SizedBox(width: 10),
+          Text('Domi', style: Sv.t(24, peso: 600, espacio: -0.5)),
+          const Spacer(),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(shape: BoxShape.rectangle, borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Sv.tenue.withValues(alpha: 0.6), width: 1.4)),
+              child: Text(c.numeroTexto, style: Sv.t(12, peso: 600, espacio: 1))),
+        ]),
+        const SizedBox(height: 20),
+        Hundido(ancho: 132, alto: 132, radio: 66, profundidad: 6, child: Center(child: _foto(c, 104))),
+        const SizedBox(height: 14),
+        Text(c.nombre, textAlign: TextAlign.center, style: Sv.t(24, peso: 500, espacio: -0.4)),
+        Text('Socio domiciliario', style: Sv.t(14, color: Sv.tenue)),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: BoxDecoration(color: c.activo ? Sv.naranja : const Color(0xFFFDE7E7), borderRadius: BorderRadius.circular(30),
+              boxShadow: c.activo ? [BoxShadow(color: Sv.naranja.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 4))] : null),
+          child: Text(c.activo ? '● ACTIVO' : '● NO ACTIVO',
+              style: Sv.t(14, peso: 800, espacio: 1.2, color: c.activo ? Sv.texto : const Color(0xFFC62828))),
+        ),
+        const SizedBox(height: 18),
+        Hundido(radio: 30, padding: const EdgeInsets.all(14), profundidad: 5, child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+          child: QrImageView(data: c.enlace, size: 160,
+              eyeStyle: const QrEyeStyle(color: Sv.texto, eyeShape: QrEyeShape.circle),
+              dataModuleStyle: const QrDataModuleStyle(color: Sv.texto, dataModuleShape: QrDataModuleShape.circle)),
+        )),
+        const SizedBox(height: 10),
+        Text('Escanea para verificar · San José del Guaviare', textAlign: TextAlign.center, style: Sv.t(12, color: Sv.tenue)),
+      ]),
+    );
 
 /// Página pública que abre el QR: confirma si el socio está activo.
 class VerificarCarnePage extends StatelessWidget {

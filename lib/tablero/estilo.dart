@@ -6,14 +6,20 @@ import '../tema.dart';
 /// Estilo del tablero (referencia: panel de control de la casa inteligente):
 /// 60 % verde matcha (fondo y superficies grandes), 30 % café nogal (barras, paneles, texto), 10 % rosado (acentos).
 abstract final class Tb {
-  static const fondo = Paleta.matcha;
-  static const fondoHondo = Color(0xFF86A257);
-  static const verdeClaro = Color(0xFFC3D69C);
-  static const verdeHondo = Color(0xFF7E9A4F);
-  static const nogal = Paleta.nogal;
-  static const nogalSuave = Color(0xFF4A3B2C);
-  static const crema = Paleta.crema;
-  static const rosa = Paleta.peonia;
+  // Estilo vigente "suave y líquido" (aprobado): fondo gris verdoso, relieve suave, acento naranja.
+  static const fondo = Color(0xFFDCE0DE);
+  static const fondoHondo = Color(0xFFD3D8D5);
+  static const verdeClaro = Color(0xFFE6EAE8);
+  static const verdeHondo = Color(0xFFE6EAE8);
+  static const nogal = Color(0xFF1F2321);
+  static const nogalSuave = Color(0xFF5F6663);
+  static const crema = Color(0xFFF4F6F5);
+  static const rosa = Color(0xFFFF7340);
+  static const sombra = Color(0xFFA7AFAB);
+  static List<BoxShadow> relieve([double d = 8]) => [
+        BoxShadow(color: sombra.withValues(alpha: 0.75), offset: Offset(d, d), blurRadius: d * 2.4),
+        BoxShadow(color: Colors.white.withValues(alpha: 0.95), offset: Offset(-d, -d), blurRadius: d * 2.4),
+      ];
 
   /// Outfit es una fuente variable: se le indica el grosor con el eje "wght".
   static TextStyle t(double tam, {double peso = 400, Color color = nogal, double? alto, double espacio = 0}) =>
@@ -65,7 +71,7 @@ ThemeData temaTablero() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
     snackBarTheme: SnackBarThemeData(backgroundColor: Tb.nogal, behavior: SnackBarBehavior.floating,
         contentTextStyle: Tb.t(15, color: Tb.crema), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-    cardTheme: CardThemeData(color: Colors.white.withValues(alpha: 0.3), elevation: 0,
+    cardTheme: CardThemeData(color: Tb.verdeClaro, elevation: 6, shadowColor: Tb.sombra.withValues(alpha: 0.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
   );
 }
@@ -77,22 +83,8 @@ class FondoMatcha extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(children: [
         const Positioned.fill(child: ColoredBox(color: Tb.fondo)),
-        Positioned.fill(child: CustomPaint(painter: _Manchas())),
         Positioned.fill(child: child),
       ]);
-}
-
-class _Manchas extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    void mancha(Offset o, double r, Color col) => c.drawCircle(o, r, Paint()
-      ..shader = RadialGradient(colors: [col, col.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: o, radius: r)));
-    mancha(Offset(s.width * 0.15, s.height * 0.1), s.shortestSide * 0.7, const Color(0xFFB7CC8A));
-    mancha(Offset(s.width * 0.9, s.height * 0.35), s.shortestSide * 0.6, const Color(0xFF7F9B50));
-    mancha(Offset(s.width * 0.4, s.height * 0.95), s.shortestSide * 0.7, const Color(0xFFA9C179));
-  }
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 /// Panel de vidrio translúcido con desenfoque real (menos desenfoque en pantallas pequeñas).
@@ -103,24 +95,18 @@ class Vidrio extends StatelessWidget {
   final bool oscuro;
   const Vidrio({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radio = 26, this.oscuro = false});
   @override
-  Widget build(BuildContext context) {
-    final sigma = MediaQuery.sizeOf(context).width < 600 ? 8.0 : 18.0;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radio),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radio),
-            color: oscuro ? Tb.nogal.withValues(alpha: 0.82) : Colors.white.withValues(alpha: 0.26),
-            border: Border.all(color: Colors.white.withValues(alpha: oscuro ? 0.10 : 0.45)),
-          ),
-          child: child,
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radio + 8),
+          color: oscuro ? null : Tb.fondo,
+          gradient: oscuro ? const RadialGradient(center: Alignment(-0.5, -0.6), radius: 1.3,
+              colors: [Color(0xFF4A524F), Color(0xFF2B302E)]) : null,
+          boxShadow: Tb.relieve(oscuro ? 7 : 9),
         ),
-      ),
-    );
-  }
+        child: oscuro ? DefaultTextStyle.merge(style: const TextStyle(color: Tb.crema),
+            child: IconTheme.merge(data: const IconThemeData(color: Tb.crema), child: child)) : child,
+      );
 }
 
 /// Tarjeta de color sólido con una cifra grande.
@@ -134,7 +120,10 @@ class TarjetaCifra extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-        decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(24)),
+        decoration: BoxDecoration(color: fondo == Tb.nogal ? null : fondo, borderRadius: BorderRadius.circular(32),
+            gradient: fondo == Tb.nogal ? const RadialGradient(center: Alignment(-0.5, -0.6), radius: 1.3,
+                colors: [Color(0xFF4A524F), Color(0xFF2B302E)]) : null,
+            boxShadow: fondo == Tb.rosa ? [BoxShadow(color: Tb.rosa.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 8))] : Tb.relieve(7)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             Icon(icono, size: 18, color: texto),
@@ -268,8 +257,7 @@ class BarraPildora extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Container(
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: Tb.nogal, borderRadius: BorderRadius.circular(40),
-              boxShadow: const [BoxShadow(blurRadius: 20, color: Color(0x40000000), offset: Offset(0, 8))]),
+          decoration: BoxDecoration(color: Tb.fondo, borderRadius: BorderRadius.circular(40), boxShadow: Tb.relieve(7)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             for (var i = 0; i < opciones.length; i++)
               GestureDetector(
@@ -279,10 +267,10 @@ class BarraPildora extends StatelessWidget {
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeOut,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(color: i == actual ? Tb.fondo : Colors.transparent,
+                  decoration: BoxDecoration(color: i == actual ? Tb.rosa : Colors.transparent,
                       borderRadius: BorderRadius.circular(30)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(opciones[i].$1, size: 20, color: i == actual ? Tb.nogal : Tb.crema),
+                    Icon(opciones[i].$1, size: 20, color: i == actual ? Tb.nogal : Tb.nogalSuave),
                     if (i == actual) ...[
                       const SizedBox(width: 8),
                       Text(opciones[i].$2, style: Tb.t(15, peso: 600)),
@@ -305,7 +293,7 @@ class BarraLateral extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: 64,
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(color: Tb.nogal, borderRadius: BorderRadius.circular(40)),
+        decoration: BoxDecoration(color: Tb.fondo, borderRadius: BorderRadius.circular(40), boxShadow: Tb.relieve(7)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < opciones.length; i++)
             Padding(
@@ -320,8 +308,8 @@ class BarraLateral extends StatelessWidget {
                     duration: const Duration(milliseconds: 250),
                     width: 46, height: 46,
                     decoration: BoxDecoration(shape: BoxShape.circle,
-                        color: i == actual ? Tb.rosa : Colors.white.withValues(alpha: 0.06)),
-                    child: Icon(opciones[i].$1, size: 21, color: i == actual ? Tb.nogal : Tb.crema),
+                        color: i == actual ? Tb.rosa : Colors.transparent),
+                    child: Icon(opciones[i].$1, size: 21, color: i == actual ? Tb.nogal : Tb.nogalSuave),
                   ),
                 ),
               ),

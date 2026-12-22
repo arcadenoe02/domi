@@ -33,7 +33,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull, reason: papel);
-      await tester.pageBack();
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pumpAndSettle();
     }
     // El dueño ve la ganancia de Domi.
@@ -41,7 +41,7 @@ void main() {
     await tester.pump(); await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Ganancia Domi'), findsOneWidget);
     expect(find.textContaining('Meta de equilibrio'), findsOneWidget);
-    await tester.pageBack(); await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop(); await tester.pumpAndSettle();
     // El contador no ve Pedidos ni Ajustes.
     await tester.tap(find.byKey(const Key('papel_Contador')));
     await tester.pump(); await tester.pump(const Duration(milliseconds: 300));

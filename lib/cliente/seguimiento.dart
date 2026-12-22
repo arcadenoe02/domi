@@ -6,6 +6,8 @@ import '../config.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../negocio/mapa.dart';
+import '../suave/estilo_suave.dart';
+import '../suave/socio_suave.dart' show temaSuave;
 
 /// Velocidad promedio de una patineta en ciudad: 15 km/h = 250 m por minuto.
 const metrosPorMinuto = 250.0;
@@ -64,6 +66,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (temaNuevoActivo) return Theme(data: temaSuave(), child: _suave(context));
     final t = Theme.of(context).textTheme;
     final s = _s;
     return Scaffold(
@@ -109,6 +112,98 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                   const Text('Cuando recibas, dale al socio el código de 4 dígitos que te enviaron. '
                       'No lo compartas antes.'),
                 ]),
+    );
+  }
+}
+
+extension on _SeguimientoPageState {
+  Widget _suave(BuildContext context) {
+    final s = _s;
+    final min = s == null ? null : minutosLlegada(s);
+    const pasos = [
+      (EstadoPedido.buscandoSocio, 'Buscando socio', Icons.search_rounded),
+      (EstadoPedido.asignado, 'Va al negocio', Icons.storefront_rounded),
+      (EstadoPedido.recogido, 'En camino', Icons.electric_scooter_rounded),
+      (EstadoPedido.entregado, 'Entregado', Icons.check_rounded),
+    ];
+    final actual = s == null ? -1 : pasos.indexWhere((p) => p.$1 == s.estado);
+    return Scaffold(
+      backgroundColor: Sv.fondo,
+      body: SafeArea(child: !_cargado
+          ? const Center(child: CircularProgressIndicator())
+          : s == null
+              ? Center(child: Text('No encontramos este domicilio.', style: Sv.t(17)))
+              : Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: ListView(
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 30), children: [
+                  Relieve(radio: 44, padding: const EdgeInsets.fromLTRB(22, 18, 18, 22), child: Column(children: [
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (Navigator.of(context).canPop()) ...[
+                        BotonRedondo(icono: Icons.arrow_back_rounded, tam: 44, ayuda: 'Volver', alTocar: () => Navigator.of(context).maybePop()),
+                        const SizedBox(width: 14),
+                      ],
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Tu domicilio', style: Sv.t(16, color: Sv.tenue)),
+                        Text(s.estado == EstadoPedido.entregado ? '¡Entregado!' : s.estado == EstadoPedido.cancelado
+                            ? 'Cancelado' : (min != null ? 'Llega en $min min' : 'Buscando socio'),
+                            key: min != null ? const Key('eta') : null, style: Sv.t(32, peso: 500, alto: 1.1, espacio: -0.6)),
+                      ])),
+                    ]),
+                    const SizedBox(height: 20),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      RelojLlegada(minutos: min ?? 0, tam: 150, debajo: s.estado == EstadoPedido.entregado ? 'listo' : 'aprox.'),
+                      const SizedBox(width: 16),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const SizedBox(height: 6),
+                        Text(s.socioNombre == null ? 'Aún sin socio' : '${s.socioNombre}', style: Sv.t(19, peso: 600)),
+                        Text(s.socioNombre == null ? 'te avisamos al asignarlo' : 'en patineta eléctrica', style: Sv.t(13, color: Sv.tenue)),
+                        const SizedBox(height: 14),
+                        Text('Entrega en', style: Sv.t(13, color: Sv.tenue)),
+                        Text(s.destino, style: Sv.t(15, peso: 600), maxLines: 3, overflow: TextOverflow.ellipsis),
+                      ])),
+                    ]),
+                  ])),
+                  const SizedBox(height: 26),
+                  Relieve(radio: 40, padding: const EdgeInsets.fromLTRB(10, 16, 10, 14), child: Row(children: [
+                    for (var i = 0; i < pasos.length; i++) Expanded(child: Column(children: [
+                      i <= actual
+                          ? Container(width: 46, height: 46, decoration: BoxDecoration(shape: BoxShape.circle, color: Sv.naranja,
+                              boxShadow: [BoxShadow(color: Sv.naranja.withValues(alpha: 0.45), blurRadius: 12, offset: const Offset(0, 4))]),
+                              child: Icon(pasos[i].$3, color: Sv.texto, size: 22))
+                          : Hundido(ancho: 46, alto: 46, radio: 23, profundidad: 4, child: Icon(pasos[i].$3, color: Sv.tenue, size: 22)),
+                      const SizedBox(height: 8),
+                      Text(pasos[i].$2, textAlign: TextAlign.center, style: Sv.t(12, peso: i == actual ? 700 : 400,
+                          color: i <= actual ? Sv.texto : Sv.tenue)),
+                    ])),
+                  ])),
+                  const SizedBox(height: 26),
+                  Container(height: 300, decoration: BoxDecoration(borderRadius: BorderRadius.circular(36), boxShadow: Sv.relieve(9)),
+                    clipBehavior: Clip.antiAlias,
+                    child: FlutterMap(
+                      options: MapOptions(initialCenter: s.socio ?? s.puntoDestino, initialZoom: 15),
+                      children: [
+                        TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'co.domi.domi'),
+                        MarkerLayer(markers: [
+                          Marker(point: s.puntoDestino, width: 44, height: 44, child: Container(
+                              decoration: BoxDecoration(shape: BoxShape.circle, color: Sv.fondo, boxShadow: Sv.relieve(3)),
+                              child: const Icon(Icons.home_rounded, color: Sv.texto, size: 24))),
+                          if (s.socio != null)
+                            Marker(point: s.socio!, width: 48, height: 48, child: Container(
+                                decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.naranja),
+                                child: const Icon(Icons.electric_scooter_rounded, color: Sv.texto, size: 26))),
+                        ]),
+                        SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  Relieve(radio: 34, padding: const EdgeInsets.all(18), child: Row(children: [
+                    Container(width: 50, height: 50, decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.oscuro),
+                        child: const Icon(Icons.lock_outline_rounded, color: Sv.naranja)),
+                    const SizedBox(width: 14),
+                    Expanded(child: Text('Cuando recibas, dale al socio el código de 4 dígitos que te enviaron. No lo compartas antes.',
+                        style: Sv.t(14, peso: 500))),
+                  ])),
+                ])))),
     );
   }
 }
