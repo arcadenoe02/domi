@@ -3,8 +3,7 @@ import '../tema.dart';
 import '../config.dart';
 import '../admin/panel.dart';
 import '../tablero/dueno_tablero.dart';
-import '../tablero/estilo.dart';
-import '../tablero/socio_tablero.dart';
+import '../suave/socio_suave.dart';
 import '../contrato/contrato.dart';
 import '../cliente/seguimiento.dart';
 import '../datos/modelos.dart';
@@ -45,8 +44,8 @@ class _DemoPageState extends State<DemoPage> {
       (Icons.calculate, 'Contador', 'Ventas, liquidación diaria y pagos a socios. Solo lectura.',
           () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.contador))),
       (Icons.electric_scooter, 'Socio domiciliario', 'Ana: firma su contrato, toca "Yo lo llevo", entrega con código y muestra su carné.',
-          () => _abrir(Theme(data: temaTablero(), child: PuertaContrato(repo: RepositorioContratoDemo(_almacen),
-              hijo: SocioTablero(repo: RepositorioSocioDemo(_almacen), almacen: _almacen,
+          () => _abrir(Theme(data: temaSuave(), child: PuertaContrato(repo: RepositorioContratoDemo(_almacen),
+              hijo: SocioSuave(repo: RepositorioSocioDemo(_almacen), almacen: _almacen,
                   socioId: RepositorioSocioDemo.yo, nombre: 'Ana Rodríguez'))))),
       (Icons.storefront, 'Socio negocio', 'Asadero El Llanero: publica y paga domicilios.',
           () => _abrir(PedidosNegocioPage(repo: RepositorioDemo(_almacen)))),
