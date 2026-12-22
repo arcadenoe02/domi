@@ -54,7 +54,14 @@ jobs:
 
       - name: Publicar funciones del servidor
         if: steps.llaves.outputs.listo == 'si'
-        run: supabase functions deploy --remote="$PROYECTO" --use-api --prune --yes
+        run: |
+          if ls -d supabase/functions/*/ >/dev/null 2>&1; then
+            supabase functions deploy --remote="$PROYECTO" --use-api --prune --yes
+          else
+            echo "No hay funciones en el repositorio."
+            # La función de WhatsApp por Meta ya no se usa (ahora es como en habita).
+            supabase functions delete enviar-codigo-whatsapp --remote="$PROYECTO" --yes || true
+          fi
 
       # Correo de confirmación con código de 6 dígitos (como en habita). Solo cambia estos dos campos.
       # Supabase solo permite cambiar la plantilla con un servicio de correo propio (SMTP).
