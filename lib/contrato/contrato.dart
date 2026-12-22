@@ -11,7 +11,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../datos/repositorio.dart';
 import '../logica/hora.dart';
-import '../negocio/mapa.dart';
 
 class Contrato {
   final int version;
@@ -174,7 +173,7 @@ class TextoContrato extends StatelessWidget {
             style: t.titleLarge!.copyWith(fontWeight: FontWeight.bold)));
       } else if (l.startsWith('## ')) {
         hijos.add(Padding(padding: const EdgeInsets.only(top: 8),
-            child: Text(l.substring(3), style: t.titleMedium!.copyWith(color: verdeDomi, fontWeight: FontWeight.bold))));
+            child: Text(l.substring(3), style: t.titleMedium!.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold))));
       } else {
         final pendiente = l.contains('PENDIENTE') || l.contains('BORRADOR');
         hijos.add(Container(

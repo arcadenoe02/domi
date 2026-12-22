@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import '../tema.dart';
 import '../config.dart';
 import '../admin/panel.dart';
+import '../tablero/dueno_tablero.dart';
+import '../tablero/estilo.dart';
+import '../tablero/socio_tablero.dart';
 import '../contrato/contrato.dart';
 import '../cliente/seguimiento.dart';
 import '../datos/modelos.dart';
@@ -9,7 +12,6 @@ import '../datos/repositorio.dart';
 import '../logica/tarifa.dart';
 import '../negocio/mapa.dart';
 import '../negocio/pedidos.dart';
-import '../socio/inicio_socio.dart';
 import 'sembrar.dart';
 
 /// Demostración: se entra con un toque a cada papel, con datos de ejemplo.
@@ -37,14 +39,15 @@ class _DemoPageState extends State<DemoPage> {
     final t = Theme.of(context).textTheme;
     final papeles = [
       (Icons.workspace_premium, 'Dueño', 'Ganancias de Domi, resumen del día, comisiones y ajustes.',
-          () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.dueno))),
+          () => _abrir(DuenoTablero(repo: RepositorioAdminDemo(_almacen)))),
       (Icons.admin_panel_settings, 'Administrador', 'Pedidos en vivo, verificación de socios y WhatsApp.',
           () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.admin))),
       (Icons.calculate, 'Contador', 'Ventas, liquidación diaria y pagos a socios. Solo lectura.',
           () => _abrir(PanelAdminPage(repo: RepositorioAdminDemo(_almacen), papel: PapelPanel.contador))),
       (Icons.electric_scooter, 'Socio domiciliario', 'Ana: firma su contrato, toca "Yo lo llevo", entrega con código y muestra su carné.',
-          () => _abrir(PuertaContrato(repo: RepositorioContratoDemo(_almacen),
-              hijo: InicioSocioPage(repo: RepositorioSocioDemo(_almacen), usarGps: false, nombreSocio: 'Ana Rodríguez')))),
+          () => _abrir(Theme(data: temaTablero(), child: PuertaContrato(repo: RepositorioContratoDemo(_almacen),
+              hijo: SocioTablero(repo: RepositorioSocioDemo(_almacen), almacen: _almacen,
+                  socioId: RepositorioSocioDemo.yo, nombre: 'Ana Rodríguez'))))),
       (Icons.storefront, 'Socio negocio', 'Asadero El Llanero: publica y paga domicilios.',
           () => _abrir(PedidosNegocioPage(repo: RepositorioDemo(_almacen)))),
       (Icons.person_pin_circle, 'Cliente', 'Sigue su domicilio en el mapa con el reloj de llegada.',
