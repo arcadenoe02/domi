@@ -9,6 +9,7 @@ import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/tarifa.dart';
 import '../negocio/mapa.dart';
+import 'mapa_socio.dart';
 
 /// Pantalla del socio: pedidos disponibles o el pedido que lleva.
 class InicioSocioPage extends StatelessWidget {
@@ -20,6 +21,7 @@ class InicioSocioPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Future.microtask(() => seguirPosicionSocio(usarGps: usarGps));
     return StreamBuilder<Pedido?>(
       stream: repo.enCurso(),
       builder: (context, s) {
@@ -85,6 +87,9 @@ class _Disponibles extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(height: 170, child: ClipRRect(borderRadius: BorderRadius.circular(10),
+                        child: MapaSocio(pedido: p, interactivo: false))),
+                    const SizedBox(height: 10),
                     Text(pesos(p.tarifa), style: Theme.of(context).textTheme.headlineSmall
                         ?.copyWith(color: verdeDomi)),
                     Text('${(p.metrosRuta / 1000).toStringAsFixed(1)} km'),
@@ -156,12 +161,17 @@ class _EnCursoState extends State<_EnCurso> {
     final recogido = p.estado == EstadoPedido.recogido;
     return ListView(padding: const EdgeInsets.all(16), children: [
       SizedBox(
-        height: 260,
+        height: 320,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: MapaPedido(recogida: p.recogida, destino: p.destino, ruta: [p.recogida, p.destino]),
+          child: MapaSocio(pedido: p),
         ),
       ),
+      const SizedBox(height: 6),
+      const LeyendaMapa(),
+      const SizedBox(height: 12),
+      BotonesNavegar(destino: recogido ? p.destino : p.recogida,
+          nombre: recogido ? 'al cliente' : 'al negocio'),
       const SizedBox(height: 12),
       Text('${pesos(p.tarifa)} · ${textoEstado(p.estado)}', style: Theme.of(context).textTheme.titleMedium),
       const SizedBox(height: 8),
