@@ -60,7 +60,7 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
     try {
       await db.from('perfiles').upsert({
         'id': uid, 'rol': 'negocio', 'nombre': _contacto.text.trim(), 'telefono': _telefono.text.trim(),
-      });
+      }, ignoreDuplicates: true); // el rol no se puede cambiar después
       await db.from('negocios').insert({
         'id': uid, 'nombre_negocio': _nombre.text.trim(), 'direccion': _direccion.text.trim(),
         'nit': _nit.text.trim().isEmpty ? null : _nit.text.trim(),

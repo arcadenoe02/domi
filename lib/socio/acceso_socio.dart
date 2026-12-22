@@ -73,7 +73,7 @@ class _RegistroSocioState extends State<_RegistroSocio> {
     try {
       await db.from('perfiles').upsert({
         'id': uid, 'rol': 'socio', 'nombre': _nombre.text.trim(), 'telefono': _telefono.text.trim(),
-      });
+      }, ignoreDuplicates: true); // el rol no se puede cambiar después
       await db.from('socios').insert({'id': uid, 'documento': _documento.text.trim()});
       widget.alGuardar();
     } catch (e) {
