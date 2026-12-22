@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../comun/cuenta.dart';
+import '../config.dart';
 import '../comun/whatsapp.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
@@ -68,7 +69,7 @@ class _TarjetaPedido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enlace = '${Uri.base.origin}/seguir/${p.tokenSeguimiento}';
+    final enlace = '${origenWeb()}/seguir/${p.tokenSeguimiento}';
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: ExpansionTile(

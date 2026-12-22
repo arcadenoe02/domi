@@ -16,6 +16,9 @@ void main() {
     final repo = RepositorioAdminDemo(almacen);
     await tester.pumpWidget(MaterialApp(home: PanelAdminPage(repo: repo)));
     await tester.pumpAndSettle();
+    expect(find.text('Ganancia Domi'), findsOneWidget);
+    await tester.tap(find.text('Pedidos'));
+    await tester.pumpAndSettle();
     expect(find.text('Pedidos hoy'), findsOneWidget);
 
     await tester.tap(find.text('Socios'));

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'config.dart';
 import 'datos/repositorio.dart';
+import 'demo/demo_page.dart';
 import 'logica/tarifa.dart';
 import 'admin/acceso_admin.dart';
 import 'admin/panel.dart';
@@ -32,9 +34,13 @@ class DomiApp extends StatelessWidget {
   }
 }
 
-/// `/seguir/TOKEN` abre el seguimiento del cliente final; cualquier otra ruta, el inicio.
+/// `/demo` abre la demostración por papeles; `/seguir/TOKEN` abre el seguimiento del cliente final; cualquier otra ruta, el inicio.
 Widget _paginaInicial() {
   final partes = Uri.base.pathSegments.where((p) => p.isNotEmpty).toList();
+  if (partes.isNotEmpty && partes[0] == 'demo') {
+    demoForzado = true; // nunca usa la base real
+    return const DemoPage();
+  }
   if (partes.length == 2 && partes[0] == 'seguir') {
     return SeguimientoPage(
       token: partes[1],
@@ -99,6 +105,13 @@ class _InicioPageState extends State<InicioPage> {
                       ? InicioSocioPage(repo: RepositorioSocioDemo(), usarGps: false)
                       : const AccesoSocio(),
                 )),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('ver_demo'),
+                icon: const Icon(Icons.play_circle),
+                label: const Text('Ver la demo (sin cuenta)'),
+                onPressed: () => launchUrl(Uri.parse('${origenWeb()}/demo'), webOnlyWindowName: '_self'),
               ),
               const SizedBox(height: 12),
               TextButton.icon(

@@ -68,10 +68,13 @@ class AlmacenDemo {
   final azar = Random();
   bool modoPruebas = true;
   final socios = <SocioAdmin>[
-    const SocioAdmin(id: RepositorioSocioDemo.yo, nombre: 'Ana Demo', telefono: '3000000000',
+    const SocioAdmin(id: RepositorioSocioDemo.yo, nombre: 'Ana Rodríguez', telefono: '3001234567',
         documento: '1000000', estado: 'aprobado', puntaje: 92,
         whatsappVerificado: true, documentosEnviados: true),
-    const SocioAdmin(id: 'socio-demo-2', nombre: 'Carlos Nuevo', telefono: '3110000000',
+    const SocioAdmin(id: 'socio-demo-3', nombre: 'Luisa Castro', telefono: '3127654321',
+        documento: '1120567890', estado: 'aprobado', puntaje: 88,
+        whatsappVerificado: true, documentosEnviados: true),
+    const SocioAdmin(id: 'socio-demo-2', nombre: 'Carlos Méndez', telefono: '3110000000',
         documento: '2000000', estado: 'pendiente', puntaje: 100, documentosEnviados: true,
         codigoWhatsapp: '482913'),
   ];
@@ -85,7 +88,7 @@ class AlmacenDemo {
     yield* _cambios.stream.map((_) => leer());
   }
 
-  void reiniciar() { pedidos.clear(); codigos.clear(); avisar(); }
+  void reiniciar() { pedidos.clear(); codigos.clear(); entregadoEn.clear(); avisar(); }
 }
 
 class RepositorioDemo implements RepositorioNegocio {
@@ -94,7 +97,7 @@ class RepositorioDemo implements RepositorioNegocio {
 
   @override
   Future<Negocio> miNegocio() async =>
-      const Negocio('Mi negocio (demo)', Lugar('Parque principal', centroSanJose));
+      const Negocio('Asadero El Llanero', Lugar('Parque Principal, San José', centroSanJose));
 
   @override
   Stream<List<Pedido>> misPedidos() => _a.observar(() => List.unmodifiable(_a.pedidos.reversed));
@@ -151,7 +154,9 @@ class RepositorioSeguimientoDemo implements RepositorioSeguimiento {
       };
       return Seguimiento(
         estado: p.estado, destino: p.destinoDireccion, puntoDestino: p.destino,
-        puntoRecogida: p.recogida, socioNombre: p.socioId == null ? null : 'Ana',
+        puntoRecogida: p.recogida,
+        socioNombre: p.socioId == null ? null
+            : _a.socios.where((s) => s.id == p.socioId).firstOrNull?.nombre.split(' ').first ?? 'Tu socio',
         socio: socio, actualizado: socio == null ? null : DateTime.now(),
       );
     }
