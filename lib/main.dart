@@ -3,6 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'datos/repositorio.dart';
 import 'logica/tarifa.dart';
+import 'admin/acceso_admin.dart';
+import 'admin/panel.dart';
+import 'cliente/seguimiento.dart';
 import 'negocio/acceso.dart';
 import 'negocio/mapa.dart';
 import 'negocio/pedidos.dart';
@@ -24,9 +27,21 @@ class DomiApp extends StatelessWidget {
       title: 'Domi',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: verdeDomi, useMaterial3: true),
-      home: const InicioPage(),
+      home: _paginaInicial(),
     );
   }
+}
+
+/// `/seguir/TOKEN` abre el seguimiento del cliente final; cualquier otra ruta, el inicio.
+Widget _paginaInicial() {
+  final partes = Uri.base.pathSegments.where((p) => p.isNotEmpty).toList();
+  if (partes.length == 2 && partes[0] == 'seguir') {
+    return SeguimientoPage(
+      token: partes[1],
+      repo: modoDemo ? RepositorioSeguimientoDemo() : RepositorioSeguimientoSupabase(),
+    );
+  }
+  return const InicioPage();
 }
 
 class InicioPage extends StatefulWidget {
@@ -83,6 +98,15 @@ class _InicioPageState extends State<InicioPage> {
                   builder: (_) => modoDemo
                       ? InicioSocioPage(repo: RepositorioSocioDemo(), usarGps: false)
                       : const AccesoSocio(),
+                )),
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                key: const Key('admin'),
+                icon: const Icon(Icons.admin_panel_settings),
+                label: const Text('Administración'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => modoDemo ? PanelAdminPage(repo: RepositorioAdminDemo()) : const AccesoAdmin(),
                 )),
               ),
               if (modoDemo) ...[

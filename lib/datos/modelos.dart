@@ -55,6 +55,7 @@ class Pedido {
   final String tokenSeguimiento;
   final DateTime creadoEn;
   final String? socioId;
+  final bool pagado;
   const Pedido({
     required this.id,
     required this.estado,
@@ -69,13 +70,15 @@ class Pedido {
     required this.creadoEn,
     this.nota,
     this.socioId,
+    this.pagado = false,
   });
 
-  Pedido conEstado(EstadoPedido e, {String? socioId}) => Pedido(
+  Pedido conEstado(EstadoPedido e, {String? socioId, bool? pagado}) => Pedido(
         id: id, estado: e, recogidaDireccion: recogidaDireccion, recogida: recogida,
         destinoDireccion: destinoDireccion, destino: destino, destinatarioNombre: destinatarioNombre,
         metrosRuta: metrosRuta, tarifa: tarifa, tokenSeguimiento: tokenSeguimiento,
         creadoEn: creadoEn, nota: nota, socioId: socioId ?? this.socioId,
+        pagado: pagado ?? this.pagado,
       );
 
   static double _d(dynamic v) => (v as num).toDouble();
@@ -94,6 +97,7 @@ class Pedido {
         tokenSeguimiento: m['token_seguimiento'] as String,
         creadoEn: DateTime.parse(m['creado_en'] as String),
         socioId: m['socio_id'] as String?,
+        pagado: m['pagado'] as bool? ?? false,
       );
 }
 
@@ -102,4 +106,69 @@ class Negocio {
   final String nombre;
   final Lugar ubicacion;
   const Negocio(this.nombre, this.ubicacion);
+}
+
+/// Lo que ve el cliente final en el enlace de seguimiento.
+class Seguimiento {
+  final EstadoPedido estado;
+  final String destino;
+  final String? socioNombre;
+  final LatLng? socio; // última ubicación conocida
+  final DateTime? actualizado;
+  final LatLng puntoDestino;
+  final LatLng puntoRecogida;
+  const Seguimiento({
+    required this.estado,
+    required this.destino,
+    required this.puntoDestino,
+    required this.puntoRecogida,
+    this.socioNombre,
+    this.socio,
+    this.actualizado,
+  });
+}
+
+/// Socio visto desde el panel admin.
+class SocioAdmin {
+  final String id;
+  final String nombre;
+  final String telefono;
+  final String documento;
+  final String estado; // pendiente, aprobado, suspendido
+  final double puntaje;
+  const SocioAdmin({required this.id, required this.nombre, required this.telefono,
+      required this.documento, required this.estado, required this.puntaje});
+  factory SocioAdmin.desdeMapa(Map<String, dynamic> m) => SocioAdmin(
+        id: m['id'] as String,
+        nombre: m['nombre'] as String,
+        telefono: m['telefono'] as String,
+        documento: m['documento'] as String,
+        estado: m['estado'] as String,
+        puntaje: (m['puntaje'] as num).toDouble(),
+      );
+}
+
+/// Liquidación de un socio en un día.
+class Liquidacion {
+  final String socioId;
+  final DateTime fecha;
+  final int pedidos;
+  final int totalTarifas;
+  final int porcentajeSocio;
+  final int pagoSocio;
+  final int comisionDomi;
+  final bool diaCompletado;
+  const Liquidacion({required this.socioId, required this.fecha, required this.pedidos,
+      required this.totalTarifas, required this.porcentajeSocio, required this.pagoSocio,
+      required this.comisionDomi, required this.diaCompletado});
+  factory Liquidacion.desdeMapa(Map<String, dynamic> m) => Liquidacion(
+        socioId: m['socio_id'] as String,
+        fecha: DateTime.parse(m['fecha'] as String),
+        pedidos: m['pedidos'] as int,
+        totalTarifas: m['total_tarifas'] as int,
+        porcentajeSocio: m['porcentaje_socio'] as int,
+        pagoSocio: m['pago_socio'] as int,
+        comisionDomi: m['comision_domi'] as int,
+        diaCompletado: m['dia_completado'] as bool,
+      );
 }

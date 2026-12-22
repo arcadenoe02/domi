@@ -70,11 +70,29 @@ class _TarjetaPedido extends StatelessWidget {
         leading: Icon(p.estado == EstadoPedido.entregado ? Icons.check_circle : Icons.electric_scooter,
             color: verdeDomi),
         title: Text('${p.destinatarioNombre} · ${pesos(p.tarifa)}'),
-        subtitle: Text('${textoEstado(p.estado)} · ${p.destinoDireccion}'),
+        subtitle: Text('${p.pagado ? textoEstado(p.estado) : 'Sin pagar'} · ${p.destinoDireccion}'),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('${p.metrosRuta} m · creado ${TimeOfDay.fromDateTime(p.creadoEn).format(context)}'),
+          if (!p.pagado) ...[
+            const SizedBox(height: 8),
+            const Text('Los socios verán este domicilio cuando esté pagado.'),
+            FilledButton.icon(
+              key: Key('pagar_${p.id}'),
+              onPressed: () async {
+                try {
+                  await repo.pagarPrueba(p.id);
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                  }
+                }
+              },
+              icon: const Icon(Icons.science),
+              label: Text('Pagar ${pesos(p.tarifa)} (PRUEBA, sin cobro real)'),
+            ),
+          ],
           const SizedBox(height: 8),
           FutureBuilder<String?>(
             future: repo.codigoCierre(p.id),

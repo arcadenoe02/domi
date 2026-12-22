@@ -12,6 +12,23 @@ abstract class RepositorioNegocio {
   Stream<List<Pedido>> misPedidos();
   Future<Pedido> crearPedido(NuevoPedido p);
   Future<String?> codigoCierre(String pedidoId);
+  /// Pago simulado (solo si el modo pruebas está encendido).
+  Future<void> pagarPrueba(String pedidoId);
+}
+
+/// Consulta pública del cliente final con el token del enlace.
+abstract class RepositorioSeguimiento {
+  Future<Seguimiento?> consultar(String token);
+}
+
+/// Panel de administración.
+abstract class RepositorioAdmin {
+  Stream<List<Pedido>> todosLosPedidos();
+  Future<List<SocioAdmin>> socios();
+  Future<void> cambiarEstadoSocio(String socioId, String estado);
+  Future<List<Liquidacion>> liquidaciones(DateTime fecha);
+  Future<bool> modoPruebas();
+  Future<void> cambiarModoPruebas(bool activo);
 }
 
 /// Lo que la app del socio necesita de la base de datos.
@@ -36,6 +53,14 @@ class AlmacenDemo {
   final codigos = <String, String>{};
   final _cambios = StreamController<void>.broadcast();
   final azar = Random();
+  bool modoPruebas = true;
+  final socios = <SocioAdmin>[
+    const SocioAdmin(id: RepositorioSocioDemo.yo, nombre: 'Ana Demo', telefono: '3000000000',
+        documento: '1000000', estado: 'aprobado', puntaje: 92),
+    const SocioAdmin(id: 'socio-demo-2', nombre: 'Carlos Nuevo', telefono: '3110000000',
+        documento: '2000000', estado: 'pendiente', puntaje: 100),
+  ];
+  final entregadoEn = <String, DateTime>{};
 
   void avisar() => _cambios.add(null);
   Stream<T> observar<T>(T Function() leer) async* {
@@ -82,6 +107,84 @@ class RepositorioDemo implements RepositorioNegocio {
 
   @override
   Future<String?> codigoCierre(String pedidoId) async => _a.codigos[pedidoId];
+
+  @override
+  Future<void> pagarPrueba(String pedidoId) async {
+    if (!_a.modoPruebas) throw StateError('El pago de prueba está desactivado');
+    final i = _a.pedidos.indexWhere((p) => p.id == pedidoId);
+    _a.pedidos[i] = _a.pedidos[i].conEstado(_a.pedidos[i].estado, pagado: true);
+    _a.avisar();
+  }
+}
+
+class RepositorioSeguimientoDemo implements RepositorioSeguimiento {
+  final AlmacenDemo _a;
+  RepositorioSeguimientoDemo([AlmacenDemo? almacen]) : _a = almacen ?? AlmacenDemo.instancia;
+
+  @override
+  Future<Seguimiento?> consultar(String token) async {
+    for (final p in _a.pedidos) {
+      if (p.tokenSeguimiento != token) continue;
+      // Posición simulada del socio: en el negocio al aceptar, a mitad de camino al recoger.
+      final socio = switch (p.estado) {
+        EstadoPedido.asignado => p.recogida,
+        EstadoPedido.recogido => LatLng((p.recogida.latitude + p.destino.latitude) / 2,
+            (p.recogida.longitude + p.destino.longitude) / 2),
+        _ => null,
+      };
+      return Seguimiento(
+        estado: p.estado, destino: p.destinoDireccion, puntoDestino: p.destino,
+        puntoRecogida: p.recogida, socioNombre: p.socioId == null ? null : 'Ana',
+        socio: socio, actualizado: socio == null ? null : DateTime.now(),
+      );
+    }
+    return null;
+  }
+}
+
+class RepositorioAdminDemo implements RepositorioAdmin {
+  final AlmacenDemo _a;
+  RepositorioAdminDemo([AlmacenDemo? almacen]) : _a = almacen ?? AlmacenDemo.instancia;
+
+  @override
+  Stream<List<Pedido>> todosLosPedidos() => _a.observar(() => List.unmodifiable(_a.pedidos.reversed));
+
+  @override
+  Future<List<SocioAdmin>> socios() async => List.unmodifiable(_a.socios);
+
+  @override
+  Future<void> cambiarEstadoSocio(String socioId, String estado) async {
+    final i = _a.socios.indexWhere((s) => s.id == socioId);
+    final s = _a.socios[i];
+    _a.socios[i] = SocioAdmin(id: s.id, nombre: s.nombre, telefono: s.telefono,
+        documento: s.documento, estado: estado, puntaje: s.puntaje);
+  }
+
+  @override
+  Future<List<Liquidacion>> liquidaciones(DateTime fecha) async {
+    final dia = DateTime(fecha.year, fecha.month, fecha.day);
+    final res = <Liquidacion>[];
+    for (final s in _a.socios) {
+      final suyos = _a.pedidos.where((p) {
+        final e = _a.entregadoEn[p.id];
+        return p.socioId == s.id && e != null && DateTime(e.year, e.month, e.day) == dia;
+      }).toList();
+      if (suyos.isEmpty) continue;
+      final total = suyos.fold<int>(0, (t, p) => t + p.tarifa);
+      final pct = porcentajeSocio(suyos.length, s.puntaje);
+      final pago = (total * pct / 100).round();
+      res.add(Liquidacion(socioId: s.id, fecha: dia, pedidos: suyos.length, totalTarifas: total,
+          porcentajeSocio: pct, pagoSocio: pago, comisionDomi: total - pago,
+          diaCompletado: suyos.length >= 12 && s.puntaje >= 80));
+    }
+    return res;
+  }
+
+  @override
+  Future<bool> modoPruebas() async => _a.modoPruebas;
+
+  @override
+  Future<void> cambiarModoPruebas(bool activo) async => _a.modoPruebas = activo;
 }
 
 class RepositorioSocioDemo implements RepositorioSocio {
@@ -93,7 +196,7 @@ class RepositorioSocioDemo implements RepositorioSocio {
 
   @override
   Stream<List<Pedido>> disponibles() => _a.observar(() =>
-      _a.pedidos.where((p) => p.estado == EstadoPedido.buscandoSocio).toList());
+      _a.pedidos.where((p) => p.estado == EstadoPedido.buscandoSocio && p.pagado).toList());
 
   @override
   Stream<Pedido?> enCurso() => _a.observar(() {
@@ -108,7 +211,7 @@ class RepositorioSocioDemo implements RepositorioSocio {
   @override
   Future<void> aceptar(String pedidoId) async {
     final i = _indice(pedidoId);
-    if (i < 0 || _a.pedidos[i].estado != EstadoPedido.buscandoSocio) {
+    if (i < 0 || _a.pedidos[i].estado != EstadoPedido.buscandoSocio || !_a.pedidos[i].pagado) {
       throw StateError('Otro socio ya lo tomó');
     }
     _a.pedidos[i] = _a.pedidos[i].conEstado(EstadoPedido.asignado, socioId: yo);
@@ -127,6 +230,7 @@ class RepositorioSocioDemo implements RepositorioSocio {
     if (_a.codigos[pedidoId] != codigo.trim()) throw StateError('Código incorrecto');
     final i = _indice(pedidoId);
     _a.pedidos[i] = _a.pedidos[i].conEstado(EstadoPedido.entregado);
+    _a.entregadoEn[pedidoId] = DateTime.now();
     _a.avisar();
   }
 
@@ -180,6 +284,9 @@ class RepositorioSupabase implements RepositorioNegocio {
     final f = await _db.from('codigos_cierre').select('codigo').eq('pedido_id', pedidoId).maybeSingle();
     return f?['codigo'] as String?;
   }
+
+  @override
+  Future<void> pagarPrueba(String pedidoId) => _db.rpc('pagar_prueba', params: {'p_pedido': pedidoId});
 }
 
 /// Datos reales del socio en Supabase. Las acciones usan las funciones seguras de la base.
@@ -193,7 +300,7 @@ class RepositorioSocioSupabase implements RepositorioSocio {
       .stream(primaryKey: ['id'])
       .eq('estado', 'buscando_socio')
       .order('creado_en')
-      .map((f) => f.map(Pedido.desdeMapa).toList());
+      .map((f) => f.map(Pedido.desdeMapa).where((p) => p.pagado).toList());
 
   @override
   Stream<Pedido?> enCurso() => _db
@@ -221,4 +328,59 @@ class RepositorioSocioSupabase implements RepositorioSocio {
       'socio_id': _uid, 'pedido_id': pedidoId, 'lat': punto.latitude, 'lng': punto.longitude,
     });
   }
+}
+
+class RepositorioSeguimientoSupabase implements RepositorioSeguimiento {
+  @override
+  Future<Seguimiento?> consultar(String token) async {
+    final filas = await Supabase.instance.client.rpc('seguimiento', params: {'p_token': token}) as List;
+    if (filas.isEmpty) return null;
+    final m = filas.first as Map<String, dynamic>;
+    double d(String k) => (m[k] as num).toDouble();
+    return Seguimiento(
+      estado: estadoDesdeTexto(m['estado'] as String),
+      destino: m['destino'] as String,
+      socioNombre: m['socio_nombre'] as String?,
+      socio: m['lat'] == null ? null : LatLng(d('lat'), d('lng')),
+      actualizado: m['actualizado'] == null ? null : DateTime.parse(m['actualizado'] as String),
+      puntoDestino: LatLng(d('destino_lat'), d('destino_lng')),
+      puntoRecogida: LatLng(d('recogida_lat'), d('recogida_lng')),
+    );
+  }
+}
+
+class RepositorioAdminSupabase implements RepositorioAdmin {
+  SupabaseClient get _db => Supabase.instance.client;
+
+  @override
+  Stream<List<Pedido>> todosLosPedidos() => _db
+      .from('pedidos')
+      .stream(primaryKey: ['id'])
+      .order('creado_en')
+      .map((f) => f.map(Pedido.desdeMapa).toList());
+
+  @override
+  Future<List<SocioAdmin>> socios() async {
+    final f = await _db.from('socios_admin').select().order('estado');
+    return f.map(SocioAdmin.desdeMapa).toList();
+  }
+
+  @override
+  Future<void> cambiarEstadoSocio(String socioId, String estado) =>
+      _db.rpc('admin_estado_socio', params: {'p_socio': socioId, 'p_estado': estado});
+
+  @override
+  Future<List<Liquidacion>> liquidaciones(DateTime fecha) async {
+    final dia = '${fecha.year}-${fecha.month.toString().padLeft(2, '0')}-${fecha.day.toString().padLeft(2, '0')}';
+    final f = await _db.from('liquidacion_diaria').select().eq('fecha', dia);
+    return f.map(Liquidacion.desdeMapa).toList();
+  }
+
+  @override
+  Future<bool> modoPruebas() async =>
+      (await _db.from('configuracion').select('modo_pruebas').single())['modo_pruebas'] as bool;
+
+  @override
+  Future<void> cambiarModoPruebas(bool activo) =>
+      _db.from('configuracion').update({'modo_pruebas': activo}).eq('id', true);
 }

@@ -5,6 +5,7 @@ import 'package:domi/config.dart';
 import 'package:domi/datos/modelos.dart';
 import 'package:domi/datos/repositorio.dart';
 import 'package:domi/socio/inicio_socio.dart';
+import 'package:domi/cliente/seguimiento.dart';
 
 NuevoPedido _pedido() => const NuevoPedido(
       recogida: Lugar('Tienda', centroSanJose),
@@ -24,6 +25,7 @@ void main() {
     final negocio = RepositorioDemo(almacen);
     final socio = RepositorioSocioDemo(almacen);
     final creado = await negocio.crearPedido(_pedido());
+    await negocio.pagarPrueba(creado.id);
     final codigo = (await negocio.codigoCierre(creado.id))!;
 
     await tester.pumpWidget(MaterialApp(home: InicioSocioPage(repo: socio, usarGps: false)));
@@ -51,9 +53,40 @@ void main() {
     expect(find.textContaining('No hay domicilios'), findsOneWidget);
   });
 
+  test('sin pago el socio no lo ve ni lo puede tomar; con modo pruebas apagado no se paga', () async {
+    final almacen = AlmacenDemo();
+    final negocio = RepositorioDemo(almacen);
+    final socio = RepositorioSocioDemo(almacen);
+    final p = await negocio.crearPedido(_pedido());
+    expect(await socio.disponibles().first, isEmpty);
+    expect(() => socio.aceptar(p.id), throwsStateError);
+    await RepositorioAdminDemo(almacen).cambiarModoPruebas(false);
+    expect(() => negocio.pagarPrueba(p.id), throwsStateError);
+  });
+
+  test('seguimiento, reloj de llegada y liquidación del día', () async {
+    final almacen = AlmacenDemo();
+    final negocio = RepositorioDemo(almacen);
+    final socio = RepositorioSocioDemo(almacen);
+    final p = await negocio.crearPedido(_pedido());
+    await negocio.pagarPrueba(p.id);
+    await socio.aceptar(p.id);
+    final seg = (await RepositorioSeguimientoDemo(almacen).consultar(p.tokenSeguimiento))!;
+    expect(seg.estado, EstadoPedido.asignado);
+    expect(minutosLlegada(seg), greaterThan(0));
+    await socio.marcarRecogido(p.id);
+    await socio.cerrar(p.id, (await negocio.codigoCierre(p.id))!);
+    final liq = await RepositorioAdminDemo(almacen).liquidaciones(DateTime.now());
+    expect(liq.single.pedidos, 1);
+    expect(liq.single.porcentajeSocio, 50);
+    expect(liq.single.pagoSocio, 2250);
+    expect(liq.single.comisionDomi, 2250);
+  });
+
   test('dos socios no pueden tomar el mismo pedido', () async {
     final almacen = AlmacenDemo();
     final p = await RepositorioDemo(almacen).crearPedido(_pedido());
+    await RepositorioDemo(almacen).pagarPrueba(p.id);
     await RepositorioSocioDemo(almacen).aceptar(p.id);
     expect(() => RepositorioSocioDemo(almacen).aceptar(p.id), throwsStateError);
   });
