@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import '../comun/cuenta.dart';
 import '../config.dart';
 import '../comun/whatsapp.dart';
@@ -8,6 +7,7 @@ import '../datos/repositorio.dart';
 import '../logica/hora.dart';
 import '../logica/tarifa.dart';
 import 'mapa.dart';
+import 'mensaje_cliente.dart';
 import 'nuevo_pedido.dart';
 
 /// Pantalla principal del negocio: sus domicilios en tiempo real.
@@ -107,18 +107,13 @@ class _TarjetaPedido extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           const Text('Envíaselo al cliente junto con el enlace. Solo él debe dárselo al socio al recibir.'),
-          TextButton.icon(
+          FilledButton.tonalIcon(
+            key: Key('mensaje_${p.id}'),
             onPressed: () async {
               final codigo = await repo.codigoCierre(p.id);
-              await Clipboard.setData(ClipboardData(
-                  text: 'Tu domicilio Domi va en camino. Síguelo aquí: $enlace\n'
-                      'Tu código de entrega es $codigo. Dáselo al socio solo cuando recibas.'));
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Mensaje copiado. Pégalo en WhatsApp.')));
-              }
+              if (codigo != null && context.mounted) await enviarMensajeCliente(context, p, enlace, codigo);
             },
-            icon: const Icon(Icons.copy), label: const Text('Copiar mensaje para el cliente'),
+            icon: const Icon(Icons.chat), label: const Text('Enviar mensaje al cliente'),
           ),
         ],
       ),
