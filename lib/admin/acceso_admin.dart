@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../comun/ingreso.dart';
+import '../comun/cuenta.dart';
 import '../datos/repositorio.dart';
 import 'panel.dart';
 
@@ -10,31 +9,13 @@ class AccesoAdmin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final db = Supabase.instance.client;
-    return StreamBuilder<AuthState>(
-      stream: db.auth.onAuthStateChange,
-      builder: (context, _) {
-        final u = db.auth.currentUser;
-        if (u == null) return const IngresoPage(titulo: 'Domi Administración');
-        return FutureBuilder(
-          future: db.from('perfiles').select('rol').eq('id', u.id).maybeSingle(),
-          builder: (context, s) {
-            if (s.connectionState != ConnectionState.done) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
-            }
-            if (s.data?['rol'] != 'admin') {
-              return Scaffold(
-                appBar: AppBar(title: const Text('Domi Administración')),
-                body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('Esta cuenta no es administradora.'),
-                  TextButton(onPressed: () => db.auth.signOut(), child: const Text('Salir')),
-                ])),
-              );
-            }
-            return PanelAdminPage(repo: RepositorioAdminSupabase());
-          },
-        );
-      },
+    return PuertaCuenta(
+      rol: 'admin',
+      titulo: 'Domi Administración',
+      sinPerfil: (_) => const AvisoCuenta(titulo: 'Domi Administración',
+          mensaje: 'Esta cuenta todavía no es administradora. '
+              'Ejecuta hacer_admin con este correo en Supabase y toca Reintentar.'),
+      conRol: (_) => PanelAdminPage(repo: RepositorioAdminSupabase()),
     );
   }
 }

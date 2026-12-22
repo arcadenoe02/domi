@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import '../comun/cuenta.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/tarifa.dart';
@@ -20,7 +21,8 @@ class InicioSocioPage extends StatelessWidget {
       builder: (context, s) {
         final actual = s.data;
         return Scaffold(
-          appBar: AppBar(title: Text(actual == null ? 'Domi Socios' : 'Pedido en curso')),
+          appBar: AppBar(title: Text(actual == null ? 'Domi Socios' : 'Pedido en curso'),
+              actions: const [AccionesCuenta()]),
           body: actual == null
               ? _Disponibles(repo)
               : _EnCurso(actual, repo, usarGps: usarGps, key: ValueKey(actual.id)),

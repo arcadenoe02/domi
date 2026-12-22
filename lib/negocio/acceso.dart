@@ -3,7 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../datos/repositorio.dart';
-import '../comun/ingreso.dart';
+import '../comun/cuenta.dart';
 import 'mapa.dart';
 import 'pedidos.dart';
 
@@ -13,23 +13,24 @@ class AccesoNegocio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = Supabase.instance.client.auth;
-    return StreamBuilder<AuthState>(
-      stream: auth.onAuthStateChange,
-      builder: (context, _) {
-        if (auth.currentUser == null) return const IngresoPage(titulo: 'Domi Negocios');
-        return FutureBuilder(
-          future: Supabase.instance.client.from('negocios').select('id')
-              .eq('id', auth.currentUser!.id).maybeSingle(),
-          builder: (context, s) {
-            if (s.connectionState != ConnectionState.done) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
-            }
-            if (s.data == null) return const _RegistroNegocioPage();
-            return PedidosNegocioPage(repo: RepositorioSupabase());
-          },
-        );
-      },
+    return PuertaCuenta(
+      rol: 'negocio',
+      titulo: 'Domi Negocios',
+      sinPerfil: (_) => const _RegistroNegocioPage(),
+      conRol: (_) => FutureBuilder(
+        future: Supabase.instance.client.from('negocios').select('id')
+            .eq('id', Supabase.instance.client.auth.currentUser!.id).maybeSingle(),
+        builder: (context, s) {
+          if (s.connectionState != ConnectionState.done) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          if (s.hasError) {
+            return AvisoCuenta(titulo: 'Domi Negocios', mensaje: 'No pudimos cargar tu negocio.\n(${s.error})');
+          }
+          if (s.data == null) return const _RegistroNegocioPage();
+          return PedidosNegocioPage(repo: RepositorioSupabase());
+        },
+      ),
     );
   }
 }
@@ -81,7 +82,7 @@ class _RegistroNegocioPageState extends State<_RegistroNegocioPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Registra tu negocio')),
+      appBar: AppBar(title: const Text('Registra tu negocio'), actions: const [AccionesCuenta()]),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [

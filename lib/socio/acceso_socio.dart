@@ -1,49 +1,62 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../comun/ingreso.dart';
+import '../comun/cuenta.dart';
 import '../datos/repositorio.dart';
 import 'inicio_socio.dart';
 
 /// Entrada del socio: ingreso, registro y espera de aprobación.
-class AccesoSocio extends StatefulWidget {
+class AccesoSocio extends StatelessWidget {
   const AccesoSocio({super.key});
+
   @override
-  State<AccesoSocio> createState() => _AccesoSocioState();
+  Widget build(BuildContext context) {
+    return PuertaCuenta(
+      rol: 'socio',
+      titulo: 'Domi Socios',
+      sinPerfil: (_) => const _EstadoSocio(),
+      conRol: (_) => const _EstadoSocio(),
+    );
+  }
 }
 
-class _AccesoSocioState extends State<AccesoSocio> {
+/// Revisa el registro del socio: sin registro → formulario; pendiente → espera; aprobado → app.
+class _EstadoSocio extends StatefulWidget {
+  const _EstadoSocio();
+  @override
+  State<_EstadoSocio> createState() => _EstadoSocioState();
+}
+
+class _EstadoSocioState extends State<_EstadoSocio> {
   int _recarga = 0;
 
   @override
   Widget build(BuildContext context) {
     final db = Supabase.instance.client;
-    return StreamBuilder<AuthState>(
-      stream: db.auth.onAuthStateChange,
-      builder: (context, _) {
-        final u = db.auth.currentUser;
-        if (u == null) return const IngresoPage(titulo: 'Domi Socios');
-        return FutureBuilder(
-          key: ValueKey(_recarga),
-          future: db.from('socios').select('estado').eq('id', u.id).maybeSingle(),
-          builder: (context, s) {
-            if (s.connectionState != ConnectionState.done) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
-            }
-            final estado = s.data?['estado'] as String?;
-            if (estado == null) return _RegistroSocio(alGuardar: () => setState(() => _recarga++));
-            if (estado != 'aprobado') {
-              return Scaffold(
-                appBar: AppBar(title: const Text('Domi Socios')),
-                body: const Center(child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Recibimos tu registro. Te avisamos cuando verifiquemos tus datos '
-                      'y te asignemos patineta.', textAlign: TextAlign.center),
-                )),
-              );
-            }
-            return InicioSocioPage(repo: RepositorioSocioSupabase());
-          },
-        );
+    return FutureBuilder(
+      key: ValueKey(_recarga),
+      future: db.from('socios').select('estado').eq('id', db.auth.currentUser!.id).maybeSingle(),
+      builder: (context, s) {
+        if (s.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        if (s.hasError) {
+          return AvisoCuenta(titulo: 'Domi Socios',
+              mensaje: 'No pudimos revisar tu registro.\n(${s.error})',
+              alReintentar: () => setState(() => _recarga++));
+        }
+        final estado = s.data?['estado'] as String?;
+        if (estado == null) return _RegistroSocio(alGuardar: () => setState(() => _recarga++));
+        if (estado == 'suspendido') {
+          return const AvisoCuenta(titulo: 'Domi Socios',
+              mensaje: 'Tu cuenta de socio está suspendida. Comunícate con Domi.');
+        }
+        if (estado != 'aprobado') {
+          return AvisoCuenta(titulo: 'Domi Socios',
+              mensaje: 'Recibimos tu registro. Te avisamos cuando verifiquemos tus datos '
+                  'y te asignemos patineta.',
+              alReintentar: () => setState(() => _recarga++));
+        }
+        return InicioSocioPage(repo: RepositorioSocioSupabase());
       },
     );
   }
@@ -87,7 +100,7 @@ class _RegistroSocioState extends State<_RegistroSocio> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Hazte socio Domi')),
+      appBar: AppBar(title: const Text('Hazte socio Domi'), actions: const [AccionesCuenta()]),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [

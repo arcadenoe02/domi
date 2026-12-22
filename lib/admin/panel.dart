@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../comun/cuenta.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/hora.dart';
@@ -17,6 +18,7 @@ class PanelAdminPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Domi · Administración'),
+          actions: const [AccionesCuenta()],
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(icon: Icon(Icons.list_alt), text: 'Pedidos'),
             Tab(icon: Icon(Icons.electric_scooter), text: 'Socios'),

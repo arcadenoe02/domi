@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../comun/cuenta.dart';
 import '../datos/modelos.dart';
 import '../datos/repositorio.dart';
 import '../logica/hora.dart';
@@ -31,7 +32,7 @@ class _PedidosNegocioPageState extends State<PedidosNegocioPage> {
       builder: (context, snap) {
         final n = snap.data;
         return Scaffold(
-          appBar: AppBar(title: Text(n?.nombre ?? 'Domi Negocios')),
+          appBar: AppBar(title: Text(n?.nombre ?? 'Domi Negocios'), actions: const [AccionesCuenta()]),
           floatingActionButton: n == null ? null : FloatingActionButton.extended(
             key: const Key('nuevo'),
             onPressed: () => _nuevo(n),
