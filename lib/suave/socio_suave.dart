@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../config.dart';
+import '../negocio/mapa.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../carne/carne.dart';
 import '../contrato/contrato.dart';
@@ -376,7 +377,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
       builder: (_, yo, _) => FlutterMap(
         options: MapOptions(initialCenter: yo ?? centroSanJose, initialZoom: 15),
         children: [
-          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'co.domi.domi'),
+          capaMapa(),
           if (yo != null) MarkerLayer(markers: [Marker(point: yo, width: 26, height: 26, child: Container(
               decoration: BoxDecoration(shape: BoxShape.circle, color: Paleta.azulGps, border: Border.all(color: Colors.white, width: 3))))]),
           SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),

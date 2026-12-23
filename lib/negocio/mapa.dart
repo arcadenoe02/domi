@@ -39,10 +39,7 @@ class MapaPedido extends StatelessWidget {
         onTap: alTocar == null ? null : (_, punto) => alTocar!(punto),
       ),
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'co.domi.domi',
-        ),
+        capaMapa(),
         if (ruta.length > 1 || tramo.length > 1)
           PolylineLayer(polylines: [
             if (tramo.length > 1)
@@ -66,3 +63,23 @@ class MapaPedido extends StatelessWidget {
     );
   }
 }
+
+
+/// Mapa pintado con los colores de Domi (gris verdoso claro). Por ahora solo en la demo.
+bool get mapaSuave => demoForzado;
+
+ColorFilter _filtroSuave() {
+  // Pasa la tesela a gris y la lleva al rango del fondo de la app: blanco → #E8ECEA, con más contraste para que se lean calles y agua.
+  const l = [0.2126, 0.7152, 0.0722];
+  List<double> fila(double a, double b) => [l[0] * a, l[1] * a, l[2] * a, 0, b];
+  return ColorFilter.matrix([
+    ...fila(0.88, 8), ...fila(0.88, 12), ...fila(0.88, 10), 0, 0, 0, 1, 0,
+  ]);
+}
+
+/// Capa de calles de OpenStreetMap; en el estilo suave, en gris claro para que resalten la ruta y los marcadores naranja.
+TileLayer capaMapa() => TileLayer(
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      userAgentPackageName: 'co.domi.domi',
+      tileBuilder: mapaSuave ? (context, tile, _) => ColorFiltered(colorFilter: _filtroSuave(), child: tile) : null,
+    );

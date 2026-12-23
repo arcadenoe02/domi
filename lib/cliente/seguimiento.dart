@@ -94,8 +94,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
                       child: FlutterMap(
                         options: MapOptions(initialCenter: s.socio ?? s.puntoDestino, initialZoom: 15),
                         children: [
-                          TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                              userAgentPackageName: 'co.domi.domi'),
+                          capaMapa(),
                           MarkerLayer(markers: [
                             Marker(point: s.puntoDestino, width: 40, height: 40,
                                 child: const Icon(Icons.home, color: Colors.redAccent, size: 36)),
@@ -181,7 +180,7 @@ extension on _SeguimientoPageState {
                     child: FlutterMap(
                       options: MapOptions(initialCenter: s.socio ?? s.puntoDestino, initialZoom: 15),
                       children: [
-                        TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'co.domi.domi'),
+                        capaMapa(),
                         MarkerLayer(markers: [
                           Marker(point: s.puntoDestino, width: 44, height: 44, child: Container(
                               decoration: BoxDecoration(shape: BoxShape.circle, color: Sv.fondo, boxShadow: Sv.relieve(3)),
