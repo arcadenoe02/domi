@@ -46,7 +46,7 @@ class _DemoPageState extends State<DemoPage> {
               hijo: SocioSuave(repo: RepositorioSocioDemo(_almacen), almacen: _almacen,
                   socioId: RepositorioSocioDemo.yo, nombre: 'Ana Rodríguez'))))),
       (Icons.storefront, 'Socio negocio', 'Asadero El Llanero: publica y paga domicilios.',
-          () => _abrir(NegocioSuave(repo: RepositorioDemo(_almacen)))),
+          () => _abrir(NegocioSuave(repo: RepositorioDemo(_almacen), seguimiento: RepositorioSeguimientoDemo(_almacen)))),
       (Icons.person_pin_circle, 'Cliente', 'Sigue su domicilio en el mapa con el reloj de llegada.',
           () => _abrir(_ElegirPedidoCliente(_almacen))),
     ];

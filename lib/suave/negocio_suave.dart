@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../config.dart';
 import '../datos/modelos.dart';
@@ -6,13 +7,16 @@ import '../logica/hora.dart';
 import '../logica/tarifa.dart';
 import '../negocio/mensaje_cliente.dart';
 import '../negocio/nuevo_pedido.dart';
+import '../cliente/seguimiento.dart' show minutosLlegada;
 import 'estilo_suave.dart';
 import 'socio_suave.dart' show temaSuave;
 
 /// App del negocio con el estilo suave y líquido.
 class NegocioSuave extends StatefulWidget {
   final RepositorioNegocio repo;
-  const NegocioSuave({super.key, required this.repo});
+  /// Para el reloj de llegada de cada pedido en camino (usa el mismo enlace de seguimiento del cliente).
+  final RepositorioSeguimiento? seguimiento;
+  const NegocioSuave({super.key, required this.repo, this.seguimiento});
   @override
   State<NegocioSuave> createState() => _NegocioSuaveState();
 }
@@ -118,6 +122,11 @@ class _NegocioSuaveState extends State<NegocioSuave> {
             Text(p.destinatarioNombre, style: Sv.t(17, peso: 600), maxLines: 1, overflow: TextOverflow.ellipsis),
             Text(p.pagado ? textoEstado(p.estado) : 'Sin pagar', style: Sv.t(13, color: Sv.tenue)),
           ])),
+          if (p.pagado && (p.estado == EstadoPedido.asignado || p.estado == EstadoPedido.recogido)) ...[
+            RelojPedido(token: p.tokenSeguimiento,
+                repo: widget.seguimiento ?? (modoDemo ? RepositorioSeguimientoDemo() : RepositorioSeguimientoSupabase())),
+            const SizedBox(width: 10),
+          ],
           Text(pesos(p.tarifa), style: Sv.t(19, peso: 700)),
           Icon(abierto ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Sv.tenue),
         ])),
@@ -158,5 +167,58 @@ class _NegocioSuaveState extends State<NegocioSuave> {
         )),
       ])),
     ])));
+  }
+}
+
+
+/// Reloj digital pequeño con la cuenta regresiva de llegada de un pedido en camino.
+class RelojPedido extends StatefulWidget {
+  final String token;
+  final RepositorioSeguimiento repo;
+  const RelojPedido({super.key, required this.token, required this.repo});
+  @override
+  State<RelojPedido> createState() => _RelojPedidoState();
+}
+
+class _RelojPedidoState extends State<RelojPedido> {
+  DateTime? _meta;
+  Timer? _tic, _consulta;
+
+  @override
+  void initState() {
+    super.initState();
+    _consultar();
+    _consulta = Timer.periodic(Duration(seconds: modoDemo ? 3 : 15), (_) => _consultar());
+    _tic = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() {}); });
+  }
+
+  Future<void> _consultar() async {
+    try {
+      final s = await widget.repo.consultar(widget.token);
+      final min = s == null ? null : minutosLlegada(s);
+      if (!mounted || min == null) return;
+      final nueva = DateTime.now().add(Duration(minutes: min));
+      if (_meta == null || nueva.difference(_meta!).inSeconds.abs() > 45) setState(() => _meta = nueva);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() { _tic?.cancel(); _consulta?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_meta == null) return const SizedBox.shrink();
+    final r = _meta!.difference(DateTime.now()).inSeconds;
+    final a = r.abs();
+    final c = colorReloj(r);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 600),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: Sv.oscuro, borderRadius: BorderRadius.circular(12),
+          boxShadow: [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 10)]),
+      child: Text('${r < 0 ? '+' : ''}${(a ~/ 60).toString().padLeft(2, '0')}:${(a % 60).toString().padLeft(2, '0')}',
+          key: Key('reloj_${widget.token}'),
+          style: Sv.t(16, peso: 700, color: c, espacio: 1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+    );
   }
 }
