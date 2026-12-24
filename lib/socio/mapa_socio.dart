@@ -29,6 +29,36 @@ Future<void> seguirPosicionSocio({required bool usarGps}) async {
   } catch (_) {/* sin GPS: el mapa se muestra sin el punto azul */}
 }
 
+/// Demo: mueve al socio por las calles del camino (acelerado, unos 30 m por segundo).
+String? _claveSim;
+Timer? _timerSim;
+void simularRecorrido(String clave, List<LatLng> camino) {
+  if (_claveSim == clave || camino.length < 2) return;
+  _claveSim = clave;
+  _timerSim?.cancel();
+  const d = Distance();
+  var i = 0;
+  var pos = camino.first;
+  _timerSim = Timer.periodic(const Duration(seconds: 1), (t) {
+    var resta = 30.0;
+    while (resta > 0 && i < camino.length - 1) {
+      final sig = camino[i + 1];
+      final tramo = d.as(LengthUnit.Meter, pos, sig);
+      if (tramo <= resta) {
+        resta -= tramo;
+        pos = sig;
+        i++;
+      } else {
+        final f = resta / tramo;
+        pos = LatLng(pos.latitude + (sig.latitude - pos.latitude) * f, pos.longitude + (sig.longitude - pos.longitude) * f);
+        resta = 0;
+      }
+    }
+    posicionSocio.value = pos;
+    if (i >= camino.length - 1) t.cancel();
+  });
+}
+
 final _rutas = <String, Future<Ruta>>{};
 Future<Ruta> _ruta(LatLng a, LatLng b) =>
     _rutas.putIfAbsent('${a.latitude},${a.longitude};${b.latitude},${b.longitude}', () => calcularRuta(a, b));
@@ -40,7 +70,8 @@ LatLng _aprox(LatLng p) => LatLng((p.latitude * 1000).round() / 1000, (p.longitu
 class MapaSocio extends StatelessWidget {
   final Pedido pedido;
   final bool interactivo;
-  const MapaSocio({super.key, required this.pedido, this.interactivo = true});
+  final String? nombreSocio;
+  const MapaSocio({super.key, required this.pedido, this.interactivo = true, this.nombreSocio});
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +89,12 @@ class MapaSocio extends StatelessWidget {
           builder: (context, s) {
             final entrega = s.data?.first;
             final tramo = (s.data?.length ?? 0) > 1 ? s.data![1] : null;
+            final enCurso = p.estado == EstadoPedido.asignado || p.estado == EstadoPedido.recogido;
+            if (demoForzado && enCurso && tramo != null && yo != null) {
+              simularRecorrido('${p.id}-${p.estado}', [yo, ...tramo.puntos.skip(1)]);
+            }
             return MapaPedido(
+              nombreSocio: nombreSocio,
               key: ValueKey('${p.id}-${yo != null}-${s.hasData}'),
               recogida: p.recogida,
               destino: p.destino,
@@ -114,10 +150,10 @@ class LeyendaMapa extends StatelessWidget {
     Widget item(Widget icono, String t) => Row(mainAxisSize: MainAxisSize.min, children: [icono, const SizedBox(width: 4),
         Text(t, style: const TextStyle(fontSize: 12))]);
     return Wrap(spacing: 12, runSpacing: 4, children: [
-      item(Container(width: 12, height: 12, decoration: const BoxDecoration(color: Color(0xFF1E6FD9), shape: BoxShape.circle)), 'Tú'),
+      item(const Icon(Icons.electric_scooter_rounded, size: 14, color: Paleta.matcha), 'Tú'),
       item(Icon(Icons.storefront, color: verdeDomi, size: 16), 'Negocio'),
       item(const Icon(Icons.location_on, color: Colors.redAccent, size: 16), 'Cliente'),
-      item(Container(width: 16, height: 3, color: const Color(0xFF1E6FD9)), 'Tu camino'),
+      item(Container(width: 16, height: 3, color: colorCamino), 'Tu camino'),
       item(Container(width: 16, height: 3, color: verdeDomi), 'Ruta de entrega'),
     ]);
   }

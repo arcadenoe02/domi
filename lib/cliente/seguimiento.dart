@@ -46,7 +46,7 @@ class _SeguimientoPageState extends State<SeguimientoPage> {
   void initState() {
     super.initState();
     _consultar();
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) => _consultar());
+    _timer = Timer.periodic(Duration(seconds: modoDemo ? 3 : 10), (_) => _consultar());
   }
 
   Future<void> _consultar() async {
@@ -185,11 +185,9 @@ extension on _SeguimientoPageState {
                           Marker(point: s.puntoDestino, width: 44, height: 44, child: Container(
                               decoration: BoxDecoration(shape: BoxShape.circle, color: Sv.fondo, boxShadow: Sv.relieve(3)),
                               child: const Icon(Icons.home_rounded, color: Sv.texto, size: 24))),
-                          if (s.socio != null)
-                            Marker(point: s.socio!, width: 48, height: 48, child: Container(
-                                decoration: const BoxDecoration(shape: BoxShape.circle, color: Sv.naranja),
-                                child: const Icon(Icons.electric_scooter_rounded, color: Sv.texto, size: 26))),
                         ]),
+                        if (s.socio != null) CapaSocio(punto: s.socio!, nombre: s.socioNombre ?? 'Socio',
+                            duracion: Duration(milliseconds: modoDemo ? 2800 : 9000)),
                         SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),
                       ],
                     ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -89,12 +90,20 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
   int _indice = 0;
   final _codigo = TextEditingController();
   late final Stream<List<Pedido>> _entregas = widget.repo.entregadosHoy();
+  Timer? _envio;
+  String? _pedidoEnCurso;
   late final Future<Carne?> _carne = repositorioCarne().miCarne().catchError((_) => null);
 
   @override
   void initState() {
     super.initState();
     Future.microtask(() => seguirPosicionSocio(usarGps: widget.usarGps));
+    // Cada 15 s, si lleva un pedido, envía su posición para que el cliente lo vea moverse en el mapa.
+    _envio = Timer.periodic(const Duration(seconds: 15), (_) {
+      final pos = posicionSocio.value;
+      final id = _pedidoEnCurso;
+      if (pos != null && id != null) widget.repo.enviarUbicacion(pos, pedidoId: id).catchError((_) {});
+    });
     if (widget.animarEntrada) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _medir();
@@ -118,6 +127,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _envio?.cancel();
     _entrada.dispose();
     _salida.dispose();
     _codigo.dispose();
@@ -182,6 +192,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
   }
 
   Widget _contenido(Pedido? actual, List<Pedido> lista, List<Pedido> hoy) {
+    _pedidoEnCurso = actual?.id;
     final n = hoy.length;
     final pct = porcentajeSocio(n, 100);
     final ganado = (hoy.fold(0, (a, p) => a + p.tarifa) * pct / 100).round();
@@ -371,15 +382,14 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
 
   /// Mapa de fondo: el pedido en curso o el que se está mirando; si no hay, la posición del socio.
   Widget _mapaFondo(Pedido? p) {
-    if (p != null) return MapaSocio(key: ValueKey('mapa-${p.id}-${p.estado}'), pedido: p);
+    if (p != null) return MapaSocio(key: ValueKey('mapa-${p.id}-${p.estado}'), pedido: p, nombreSocio: widget.nombre);
     return ValueListenableBuilder<LatLng?>(
       valueListenable: posicionSocio,
       builder: (_, yo, _) => FlutterMap(
         options: MapOptions(initialCenter: yo ?? centroSanJose, initialZoom: 15),
         children: [
           capaMapa(),
-          if (yo != null) MarkerLayer(markers: [Marker(point: yo, width: 26, height: 26, child: Container(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Paleta.azulGps, border: Border.all(color: Colors.white, width: 3))))]),
+          if (yo != null) CapaSocio(punto: yo, nombre: widget.nombre),
           SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),
         ],
       ),
@@ -424,7 +434,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
         ]),
         const SizedBox(height: 12),
         Container(height: 220, decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: Sv.relieve(7)),
-            clipBehavior: Clip.antiAlias, child: MapaSocio(pedido: p)),
+            clipBehavior: Clip.antiAlias, child: MapaSocio(pedido: p, nombreSocio: widget.nombre)),
         const SizedBox(height: 16),
         Text('Recoge', style: Sv.t(13, color: Sv.tenue)),
         Text(p.recogidaDireccion, style: Sv.t(17, peso: 600)),

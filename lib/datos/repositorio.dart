@@ -6,6 +6,7 @@ import '../config.dart';
 import '../logica/hora.dart';
 import '../logica/tarifa.dart';
 import 'modelos.dart';
+import 'rutas.dart';
 
 /// Lo que la app del negocio necesita de la base de datos.
 abstract class RepositorioNegocio {
@@ -120,7 +121,7 @@ class RepositorioDemo implements RepositorioNegocio {
       nota: p.nota,
       metrosRuta: p.metrosRuta,
       tarifa: calcularTarifa(p.metrosRuta),
-      tokenSeguimiento: 'demo${_a.azar.nextInt(1 << 32).toRadixString(16)}',
+      tokenSeguimiento: 'demo${_a.azar.nextInt(0x7fffffff).toRadixString(16)}',
       creadoEn: DateTime.now(),
     );
     _a.pedidos.add(pedido);
@@ -145,15 +146,25 @@ class RepositorioSeguimientoDemo implements RepositorioSeguimiento {
   final AlmacenDemo _a;
   RepositorioSeguimientoDemo([AlmacenDemo? almacen]) : _a = almacen ?? AlmacenDemo.instancia;
 
+  static final _caminos = <String, Future<Ruta>>{};
+  Future<LatLng> _enRuta(LatLng a, LatLng b, String id) async {
+    final ruta = await _caminos.putIfAbsent('$id-${a.latitude}-${b.latitude}', () => calcularRuta(a, b));
+    final pts = ruta.puntos.length > 1 ? ruta.puntos : [a, b];
+    final t = (DateTime.now().millisecondsSinceEpoch % 90000) / 90000 * 0.9; // nunca llega del todo
+    final i = (t * (pts.length - 1)).floor();
+    final f = t * (pts.length - 1) - i;
+    final x = pts[i], y = pts[(i + 1).clamp(0, pts.length - 1)];
+    return LatLng(x.latitude + (y.latitude - x.latitude) * f, x.longitude + (y.longitude - x.longitude) * f);
+  }
+
   @override
   Future<Seguimiento?> consultar(String token) async {
     for (final p in _a.pedidos) {
       if (p.tokenSeguimiento != token) continue;
-      // Posición simulada del socio: en el negocio al aceptar, a mitad de camino al recoger.
+      // Posición simulada del socio: recorre las calles (al negocio y luego al cliente) en un ciclo de 90 s.
       final socio = switch (p.estado) {
-        EstadoPedido.asignado => p.recogida,
-        EstadoPedido.recogido => LatLng((p.recogida.latitude + p.destino.latitude) / 2,
-            (p.recogida.longitude + p.destino.longitude) / 2),
+        EstadoPedido.asignado => await _enRuta(LatLng(p.recogida.latitude - 0.006, p.recogida.longitude + 0.005), p.recogida, p.id),
+        EstadoPedido.recogido => await _enRuta(p.recogida, p.destino, p.id),
         _ => null,
       };
       return Seguimiento(
