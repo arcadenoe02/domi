@@ -82,7 +82,7 @@ class _Fila extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 18),
-        child: Relieve(radio: 30, profundidad: 7, child: InkWell(
+        child: Relieve(radio: 30, profundidad: 7, tocable: true, child: InkWell(
           borderRadius: BorderRadius.circular(30),
           onTap: alTocar,
           child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 16, 12), child: Row(children: [

@@ -105,7 +105,7 @@ class _NegocioSuaveState extends State<NegocioSuave> {
     final abierto = _abierto == p.id;
     final enlace = '${origenWeb()}/seguir/${p.tokenSeguimiento}';
     final entregado = p.estado == EstadoPedido.entregado;
-    return Padding(padding: const EdgeInsets.only(bottom: 20), child: Relieve(radio: 34, child: Column(children: [
+    return Padding(padding: const EdgeInsets.only(bottom: 20), child: Relieve(radio: 34, tocable: true, child: Column(children: [
       InkWell(
         borderRadius: BorderRadius.circular(34),
         onTap: () => setState(() => _abierto = abierto ? null : p.id),

@@ -149,7 +149,8 @@ extension on _SeguimientoPageState {
                     ]),
                     const SizedBox(height: 20),
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      RelojLlegada(minutos: min ?? 0, tam: 150, debajo: s.estado == EstadoPedido.entregado ? 'listo' : 'aprox.'),
+                      RelojDigital(segundos: (min ?? 0) * 60, tam: 150, enMarcha: min != null && s.estado != EstadoPedido.entregado,
+                          debajo: s.estado == EstadoPedido.entregado ? 'listo' : 'para llegar'),
                       const SizedBox(width: 16),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const SizedBox(height: 6),

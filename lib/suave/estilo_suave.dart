@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
@@ -27,22 +28,49 @@ abstract final class Sv {
 }
 
 /// Pieza que sobresale del fondo.
-class Relieve extends StatelessWidget {
+/// Color del detalle que marca todo lo que se puede tocar.
+const colorTocable = Sv.naranja;
+
+/// Borde naranja que llevan todas las piezas que se pueden tocar (lo informativo no lo lleva).
+Border bordeTocable({bool encima = false}) =>
+    Border.all(color: colorTocable.withValues(alpha: encima ? 1 : 0.7), width: encima ? 2.4 : 1.8);
+
+/// Pieza en relieve. Con `tocable: true` lleva el borde naranja, la mano del mouse y se eleva al pasar encima.
+class Relieve extends StatefulWidget {
   final Widget? child;
   final double radio, profundidad;
   final EdgeInsetsGeometry padding;
   final double? ancho, alto;
   final BoxShape forma;
+  final bool tocable;
   const Relieve({super.key, this.child, this.radio = 36, this.profundidad = 9, this.padding = EdgeInsets.zero,
-      this.ancho, this.alto, this.forma = BoxShape.rectangle});
+      this.ancho, this.alto, this.forma = BoxShape.rectangle, this.tocable = false});
   @override
-  Widget build(BuildContext context) => Container(
-        width: ancho, height: alto, padding: padding,
-        decoration: BoxDecoration(color: Sv.fondo, shape: forma,
-            borderRadius: forma == BoxShape.circle ? null : BorderRadius.circular(radio),
-            boxShadow: Sv.relieve(profundidad)),
-        child: child == null ? null : Material(type: MaterialType.transparency, child: child),
-      );
+  State<Relieve> createState() => _RelieveState();
+}
+
+class _RelieveState extends State<Relieve> {
+  bool _encima = false;
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final caja = AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: w.ancho, height: w.alto, padding: w.padding,
+      decoration: BoxDecoration(color: Sv.fondo, shape: w.forma,
+          borderRadius: w.forma == BoxShape.circle ? null : BorderRadius.circular(w.radio),
+          border: w.tocable ? bordeTocable(encima: _encima) : null,
+          boxShadow: Sv.relieve(_encima ? w.profundidad * 1.35 : w.profundidad)),
+      child: w.child == null ? null : Material(type: MaterialType.transparency, child: w.child),
+    );
+    if (!w.tocable) return caja;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _encima = true),
+      onExit: (_) => setState(() => _encima = false),
+      child: caja,
+    );
+  }
 }
 
 /// Pieza hundida en el fondo (sombra interior).
@@ -90,20 +118,23 @@ class BotonRedondo extends StatefulWidget {
 }
 
 class _BotonRedondoState extends State<BotonRedondo> {
-  bool _abajo = false;
+  bool _abajo = false, _encima = false;
   @override
   Widget build(BuildContext context) => Semantics(
         button: true, label: widget.ayuda,
-        child: GestureDetector(
+        child: MouseRegion(cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _encima = true), onExit: (_) => setState(() => _encima = false),
+          child: GestureDetector(
           onTapDown: (_) => setState(() => _abajo = true),
           onTapCancel: () => setState(() => _abajo = false),
           onTapUp: (_) { setState(() => _abajo = false); widget.alTocar?.call(); },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             width: widget.tam, height: widget.tam,
-            decoration: BoxDecoration(color: Sv.fondo, shape: BoxShape.circle,
-                boxShadow: _abajo ? Sv.relieve(2) : Sv.relieve(6)),
+            decoration: BoxDecoration(color: Sv.fondo, shape: BoxShape.circle, border: bordeTocable(encima: _encima),
+                boxShadow: _abajo ? Sv.relieve(2) : Sv.relieve(_encima ? 9 : 6)),
             child: Icon(widget.icono, size: widget.tam * 0.4, color: Sv.texto),
+          ),
           ),
         ),
       );
@@ -131,6 +162,96 @@ class RelojLlegada extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Reloj digital de cuenta regresiva (mm:ss) que cambia de color según el tiempo que queda:
+/// verde con tiempo de sobra, naranja cuando queda poco y rojo si ya se pasó.
+/// Si `enMarcha` es false muestra el tiempo estimado quieto, en gris oscuro.
+class RelojDigital extends StatefulWidget {
+  final int segundos;
+  final String debajo;
+  final double tam;
+  final bool enMarcha;
+  final int maximo;
+  const RelojDigital({super.key, required this.segundos, required this.debajo, this.tam = 172,
+      this.enMarcha = true, this.maximo = 30 * 60});
+  @override
+  State<RelojDigital> createState() => _RelojDigitalState();
+}
+
+const verdeReloj = Color(0xFF2E9E5B);
+const rojoReloj = Color(0xFFE5383B);
+
+Color colorReloj(int restantes) =>
+    restantes < 0 ? rojoReloj : restantes <= 120 ? Sv.naranja : restantes <= 300 ? const Color(0xFFE8A317) : verdeReloj;
+
+class _RelojDigitalState extends State<RelojDigital> {
+  late DateTime _meta = DateTime.now().add(Duration(seconds: widget.segundos));
+  Timer? _tic;
+
+  @override
+  void initState() {
+    super.initState();
+    _tic = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted && widget.enMarcha) setState(() {}); });
+  }
+
+  @override
+  void didUpdateWidget(RelojDigital old) {
+    super.didUpdateWidget(old);
+    // Solo se corrige si la nueva estimación se aleja más de 45 s de lo que va marcando.
+    if (!widget.enMarcha || (_restantes() - widget.segundos).abs() > 45) {
+      _meta = DateTime.now().add(Duration(seconds: widget.segundos));
+    }
+  }
+
+  int _restantes() => widget.enMarcha ? _meta.difference(DateTime.now()).inSeconds : widget.segundos;
+
+  @override
+  void dispose() { _tic?.cancel(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _restantes();
+    final color = widget.enMarcha ? colorReloj(r) : Sv.texto;
+    final a = r.abs();
+    final texto = '${r < 0 ? '+' : ''}${(a ~/ 60).toString().padLeft(2, '0')}:${(a % 60).toString().padLeft(2, '0')}';
+    final tam = widget.tam;
+    return Relieve(
+      forma: BoxShape.circle, ancho: tam, alto: tam, profundidad: 10,
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: color), duration: const Duration(milliseconds: 700),
+        builder: (context, c, _) => CustomPaint(
+          painter: _ArcoReloj(r < 0 ? 1 : (r / widget.maximo).clamp(0.0, 1.0), c ?? color),
+          child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: tam * 0.07, vertical: tam * 0.025),
+              decoration: BoxDecoration(color: Sv.oscuro, borderRadius: BorderRadius.circular(tam * 0.08),
+                  boxShadow: [BoxShadow(color: (c ?? color).withValues(alpha: 0.45), blurRadius: 14)]),
+              child: Text(texto, key: const Key('reloj_digital'), style: Sv.t(tam * 0.17, peso: 700, color: c ?? color, espacio: 1)
+                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+            ),
+            SizedBox(height: tam * 0.04),
+            Text(r < 0 && widget.enMarcha ? 'tarde' : widget.debajo, style: Sv.t(tam * 0.072, color: Sv.tenue)),
+          ])),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArcoReloj extends CustomPainter {
+  final double v;
+  final Color color;
+  _ArcoReloj(this.v, this.color);
+  @override
+  void paint(Canvas c, Size s) {
+    final rect = Rect.fromCircle(center: s.center(Offset.zero), radius: s.width * 0.42);
+    c.drawArc(rect, 0, 6.2832, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 5..color = Sv.sombra.withValues(alpha: 0.35));
+    c.drawArc(rect, -1.5708, 6.2832 * v, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 5
+      ..strokeCap = StrokeCap.round..color = color);
+  }
+  @override
+  bool shouldRepaint(_ArcoReloj o) => o.v != v || o.color != color;
 }
 
 class _Esfera extends CustomPainter {
@@ -415,9 +536,11 @@ class _BotonLlenadoState extends State<BotonLlenado> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) => Semantics(
         button: true, label: widget.texto,
-        child: GestureDetector(
+        child: MouseRegion(cursor: SystemMouseCursors.click, child: GestureDetector(
           onTap: _tocar,
-          child: Hundido(alto: 64, radio: 32, profundidad: 5,
+          child: DecoratedBox(position: DecorationPosition.foreground,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(32), border: bordeTocable()),
+            child: Hundido(alto: 64, radio: 32, profundidad: 5,
             child: ClipRRect(borderRadius: BorderRadius.circular(32), child: Stack(children: [
               Positioned.fill(child: AnimatedBuilder(animation: _c, builder: (_, _) =>
                   CustomPaint(painter: _Llenado(Curves.easeInOutCubic.transform(_c.value))))),
@@ -429,7 +552,8 @@ class _BotonLlenadoState extends State<BotonLlenado> with SingleTickerProviderSt
               ]))))),
             ])),
           ),
-        ),
+          ),
+        )),
       );
 }
 

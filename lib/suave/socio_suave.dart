@@ -49,11 +49,11 @@ ThemeData temaSuave() {
       backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? Sv.hundidoFondo : Sv.naranja),
       foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? Sv.tenue : Sv.texto),
       textStyle: WidgetStatePropertyAll(Sv.t(17, peso: 700)), elevation: const WidgetStatePropertyAll(0))),
-    textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(Sv.texto),
+    textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(Color(0xFFC2410C)),
         textStyle: WidgetStatePropertyAll(Sv.t(15, peso: 600)))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(shape: pill,
         minimumSize: const WidgetStatePropertyAll(Size(64, 54)), foregroundColor: const WidgetStatePropertyAll(Sv.texto),
-        backgroundColor: const WidgetStatePropertyAll(Color(0xFFE6EAE8)), side: const WidgetStatePropertyAll(BorderSide.none),
+        backgroundColor: const WidgetStatePropertyAll(Color(0xFFE6EAE8)), side: const WidgetStatePropertyAll(BorderSide(color: colorTocable, width: 1.8)),
         elevation: const WidgetStatePropertyAll(5), shadowColor: WidgetStatePropertyAll(Sv.sombra.withValues(alpha: 0.6)),
         textStyle: WidgetStatePropertyAll(Sv.t(16, peso: 600)))),
     checkboxTheme: CheckboxThemeData(fillColor: WidgetStateProperty.resolveWith((s) =>
@@ -202,9 +202,9 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
     final enCurso = actual != null;
     final recogido = actual?.estado == EstadoPedido.recogido;
     final destino = pedido == null ? null : (recogido ? pedido.destino : pedido.recogida);
-    final minutos = pedido == null ? 0 : (enCurso
-        ? ((const Distance().as(LengthUnit.Meter, posicionSocio.value ?? pedido.recogida, destino!) * 1.3) / 250).ceil() + 1
-        : (pedido.metrosRuta / 250).ceil() + 2);
+    final segundos = pedido == null ? 0 : (enCurso
+        ? ((const Distance().as(LengthUnit.Meter, posicionSocio.value ?? pedido.recogida, destino!) * 1.3) / 250 * 60).round() + 60
+        : ((pedido.metrosRuta / 250).ceil() + 2) * 60);
 
     final bloques = <Widget>[
       // ---- Tarjeta grande ----
@@ -243,7 +243,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
         ])),
         const SizedBox(height: 22),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          RelojLlegada(minutos: minutos, tam: 172,
+          RelojDigital(segundos: segundos, tam: 172, enMarcha: enCurso,
               debajo: pedido == null ? 'sin pedido' : enCurso ? (recogido ? 'al cliente' : 'al negocio') : 'de recorrido'),
           const SizedBox(width: 16),
           Expanded(child: Column(children: [
@@ -401,7 +401,7 @@ class _SocioSuaveState extends State<SocioSuave> with TickerProviderStateMixin {
       child: Text(t, style: Sv.t(13, peso: 600)));
 
   Widget _pildoraDoble(IconData a, String ta, VoidCallback fa, IconData b, String tb, VoidCallback fb) => Relieve(
-        radio: 26, profundidad: 5, alto: 52,
+        radio: 26, profundidad: 5, alto: 52, tocable: true,
         child: Row(children: [
           Expanded(child: InkWell(onTap: fa, borderRadius: BorderRadius.circular(26),
               child: Tooltip(message: ta, child: Icon(a, color: Sv.texto)))),

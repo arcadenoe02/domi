@@ -69,7 +69,7 @@ class _DemoPageState extends State<DemoPage> {
                   SizedBox(
                     width: ancho,
                     child: Relieve(
-                      radio: 36,
+                      radio: 36, tocable: true,
                       child: InkWell(
                         key: Key('papel_$titulo'),
                         borderRadius: BorderRadius.circular(36),
