@@ -29,11 +29,11 @@ abstract final class Sv {
 
 /// Pieza que sobresale del fondo.
 /// Color del detalle que marca todo lo que se puede tocar.
-const colorTocable = Sv.naranja;
+const colorTocable = Color(0xFF8E9692);
 
 /// Borde naranja que llevan todas las piezas que se pueden tocar (lo informativo no lo lleva).
 Border bordeTocable({bool encima = false}) =>
-    Border.all(color: colorTocable.withValues(alpha: encima ? 1 : 0.7), width: encima ? 2.4 : 1.8);
+    Border.all(color: encima ? const Color(0xFF5F6663) : colorTocable, width: encima ? 2.2 : 1.6);
 
 /// Pieza en relieve. Con `tocable: true` lleva el borde naranja, la mano del mouse y se eleva al pasar encima.
 class Relieve extends StatefulWidget {

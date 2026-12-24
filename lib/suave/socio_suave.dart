@@ -49,7 +49,7 @@ ThemeData temaSuave() {
       backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? Sv.hundidoFondo : Sv.naranja),
       foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.disabled) ? Sv.tenue : Sv.texto),
       textStyle: WidgetStatePropertyAll(Sv.t(17, peso: 700)), elevation: const WidgetStatePropertyAll(0))),
-    textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(Color(0xFFC2410C)),
+    textButtonTheme: TextButtonThemeData(style: ButtonStyle(foregroundColor: const WidgetStatePropertyAll(Sv.texto),
         textStyle: WidgetStatePropertyAll(Sv.t(15, peso: 600)))),
     outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(shape: pill,
         minimumSize: const WidgetStatePropertyAll(Size(64, 54)), foregroundColor: const WidgetStatePropertyAll(Sv.texto),
