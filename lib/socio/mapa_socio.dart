@@ -150,7 +150,7 @@ class LeyendaMapa extends StatelessWidget {
     Widget item(Widget icono, String t) => Row(mainAxisSize: MainAxisSize.min, children: [icono, const SizedBox(width: 4),
         Text(t, style: const TextStyle(fontSize: 12))]);
     return Wrap(spacing: 12, runSpacing: 4, children: [
-      item(const Icon(Icons.electric_scooter_rounded, size: 14, color: Paleta.matcha), 'Tú'),
+      item(Icon(Icons.electric_scooter_rounded, size: 14, color: verdeDomi), 'Tú'),
       item(Icon(Icons.storefront, color: verdeDomi, size: 16), 'Negocio'),
       item(const Icon(Icons.location_on, color: Colors.redAccent, size: 16), 'Cliente'),
       item(Container(width: 16, height: 3, color: colorCamino), 'Tu camino'),
